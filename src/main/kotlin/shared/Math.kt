@@ -1,18 +1,27 @@
 package shared
 
-import org.apache.commons.lang3.Validate.isTrue
 import shared.range.length
+import shared.range.toLongRange
 import java.util.Collections.unmodifiableMap
 import kotlin.math.absoluteValue
 import kotlin.math.pow
 
-fun factorial(n: Long) = (1..n).product()
+/**
+ * Throws an [ArithmeticException] when the result does not fit in a Long (n > 20).
+ */
+fun factorial(n: Long) = (1..n).fold(1L, Math::multiplyExact)
 
+/**
+ * Multiplicative formula: every intermediate result is itself a binomial coefficient, so the division is exact
+ * and, unlike n! / (k! (n - k)!), it does not overflow for n > 20.
+ */
 fun combinations(k: Long, n: Long): Long {
-    isTrue(0 <= k, "k should be positive")
-    isTrue(k <= n, "k should be smaller or equal to n")
+    require(0 <= k) { "k should be positive" }
+    require(k <= n) { "k should be smaller or equal to n" }
 
-    return factorial(n) / (factorial(k) * factorial(n - k))
+    // return factorial(n) / (factorial(k) * factorial(n - k))
+    return (0..<minOf(k, n - k))
+        .fold(1L) { result, i -> Math.multiplyExact(result, n - i) / (i + 1) }
 }
 
 fun simplex(k: Long, n: Long) = combinations(k, n + k)
@@ -26,7 +35,7 @@ fun primeFactors(value: Long): Map<Long, Int> {
     var absNumber = value.absoluteValue
 
     var factor = 2L
-    while (factor <= absNumber) {
+    while (factor * factor <= absNumber) {
         while (absNumber % factor == 0L) {
             val power = powerByPrimeFactor[factor] ?: 0
             powerByPrimeFactor[factor] = power + 1
@@ -35,12 +44,18 @@ fun primeFactors(value: Long): Map<Long, Int> {
         factor++
     }
 
+    // what remains is a prime larger than the square root of the original value
+    if (absNumber > 1) {
+        powerByPrimeFactor[absNumber] = (powerByPrimeFactor[absNumber] ?: 0) + 1
+    }
+
     return unmodifiableMap(powerByPrimeFactor)
 }
 
 // least common multiple
 fun lcm(values: List<Long>) = lcm(values.toLongArray())
 
+/*
 fun lcm(values: LongArray): Long {
     val maxPowerByPrimeFactor = values.asSequence().map { primeFactors(it) }.flatMap { it.entries }.groupBy { it.key }
         .mapValues { (_, values) -> values.maxOf { it.value } }
@@ -48,6 +63,11 @@ fun lcm(values: LongArray): Long {
     return maxPowerByPrimeFactor.map { it.key.toDouble().pow(it.value).toLong() }
         .product()// { x: Long, y: Long -> x * y }
 }
+ */
+
+fun lcm(values: LongArray): Long = values.fold(1L) { acc, value -> lcm(acc, value) }
+
+fun lcm(x: Long, y: Long): Long = if (x == 0L || y == 0L) 0L else Math.multiplyExact(x / gcd(x, y), y).absoluteValue
 
 // greatest common divisor
 tailrec fun gcd(x: Long, y: Long): Long = when {
@@ -72,9 +92,9 @@ tailrec fun gcd(x: Int, y: Int): Int = when {
 
 fun Iterable<Long>.gcd(): Long = reduce { acc, value -> gcd(acc, value) }
 
-fun sum(range: IntRange) = sum(range.min().toLong()..range.max().toLong())
+fun sum(range: IntRange) = sum(range.toLongRange())
 
-fun sum(range: LongRange): Long = (range.min() + range.max()) * range.length() / 2
+fun sum(range: LongRange): Long = if (range.isEmpty()) 0L else (range.first + range.last) * range.length() / 2
 
 /**
  * Identical to ceil(a / b.toDouble()).toLong(), but without the need to switch to doubles.

@@ -60,7 +60,7 @@ data class IntCodeExecution(
 
                 5 -> {
                     // JUMP-IF-TRUE
-                    if (parameter(1) > 0) {
+                    if (parameter(1) != 0) {
                         instructionPointer = parameter(2)
                     } else {
                         instructionPointer += 3

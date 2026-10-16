@@ -1,6 +1,5 @@
 package ec2025
 
-import org.apache.commons.lang3.Validate.isTrue
 import shared.minMaxByOrNull
 import shared.sanitize
 import shared.toLongs
@@ -66,10 +65,10 @@ data class Fishbone(
         val thisLevels = this.levels()
         val otherLevels = other.levels()
 
-        isTrue(thisLevels.size == otherLevels.size)
+        require(thisLevels.size == otherLevels.size)
 
-        for (i in 0 until thisLevels.size) {
-            val levelComparison = thisLevels[i].compareTo(otherLevels[i])
+        for ((i, element) in thisLevels.withIndex()) {
+            val levelComparison = element.compareTo(otherLevels[i])
             if (levelComparison != 0) {
                 return levelComparison
             }

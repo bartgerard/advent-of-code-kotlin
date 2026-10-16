@@ -3,8 +3,8 @@ package shared.range
 import kotlin.math.max
 import kotlin.math.min
 
-fun LongRange.length(): Long = last - first + 1
-fun LongProgression.length(): Long = max(first, last) - min(first, last) + 1
+fun LongRange.length(): Long = if (isEmpty()) 0L else last - first + 1
+fun LongProgression.length(): Long = if (isEmpty()) 0L else max(first, last) - min(first, last) + 1
 
 operator fun LongRange.contains(other: LongRange) = this.contains(other.first) && this.contains(other.last)
 fun LongRange.containsRange(other: LongRange) = this.first <= other.first && other.last <= this.last

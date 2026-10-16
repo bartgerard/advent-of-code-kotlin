@@ -12,6 +12,8 @@ import java.nio.charset.Charset.defaultCharset
 import java.security.MessageDigest
 import kotlin.io.path.Path
 import kotlin.io.path.createParentDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.writeText
 
 fun readFile(year: Int, day: Int) = readFile(year, day, "input")
 
@@ -22,21 +24,43 @@ fun readFile(filename: String = "input"): String {
     return resource!!.readText(defaultCharset()).trimEnd()
 }
 
-fun downloadInputFile(year: Int, day: Int) {
+/**
+ * Downloads the puzzle input, unless it was downloaded before (pass [force] to download it again).
+ * Fails instead of writing the error page to the input file when the response is not 200 OK
+ * (e.g. an expired session cookie or a puzzle that is not unlocked yet).
+ */
+fun downloadInputFile(
+    year: Int,
+    day: Int,
+    force: Boolean = false,
+) {
+    val destination = Path("src/test/resources/$year/day$day/input.txt")
+
+    if (destination.exists() && !force) {
+        return
+    }
+
     val session = readFile("session.private")
     val request = HttpRequest.newBuilder(URI("https://adventofcode.com/$year/day/$day/input"))
         .header("Cookie", "session=$session")
         .header("accept", "text/plain")
+        .header("User-Agent", USER_AGENT)
         .GET()
         .build()
 
-    val destination = Path("src/test/resources/$year/day$day/input.txt")
-    destination.createParentDirectories()
+    val response = HttpClient.newHttpClient()
+        .send(request, BodyHandlers.ofString())
 
-    HttpClient.newHttpClient()
-        //.send(request, BodyHandlers.ofString()).body()
-        .send(request, BodyHandlers.ofFile(destination))
+    check(response.statusCode() == 200) {
+        "Downloading $year day $day failed with status ${response.statusCode()}: ${response.body().trim()}"
+    }
+
+    destination.createParentDirectories()
+    destination.writeText(response.body())
 }
+
+// https://www.reddit.com/r/adventofcode/wiki/faqs/automation (add your contact details)
+private const val USER_AGENT = "https://github.com/bartgerard/advent-of-code-kotlin by bart.gerard@gmail.com"
 
 fun String.sanitize() = this.replace("\r", "")
 
@@ -54,7 +78,9 @@ fun String.toLongs() = NUMBER_PATTERN.findAll(this)
     .map { it.value.toLong() }
     .toList()
 
-fun String.toDoubles() = NUMBER_PATTERN.findAll(this)
+val DECIMAL_NUMBER_PATTERN = "-?\\d+(\\.\\d+)?".toRegex()
+
+fun String.toDoubles() = DECIMAL_NUMBER_PATTERN.findAll(this)
     .map { it.value.toDouble() }
     .toList()
 

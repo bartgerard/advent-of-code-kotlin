@@ -76,7 +76,7 @@ data class LongCodeExecution(
 
                 5L -> {
                     // JUMP-IF-TRUE
-                    if (parameter(1) > 0L) {
+                    if (parameter(1) != 0L) {
                         instructionPointer = parameter(2).toInt()
                     } else {
                         instructionPointer += 3

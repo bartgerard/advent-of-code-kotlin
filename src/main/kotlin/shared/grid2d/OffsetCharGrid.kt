@@ -1,5 +1,6 @@
 package shared.grid2d
 
+import shared.Predicate
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
 
@@ -16,9 +17,10 @@ data class OffsetCharGrid(
         grid.set(point - offset, value)
     }
 
+    override fun findAll(predicate: Predicate<Char>): List<Point2dInt> = grid.findAll(predicate).map { it + offset }
     override fun findAll(value: Char): List<Point2dInt> = grid.findAll(value).map { it + offset }
 
-    override fun points(): Sequence<Point2dInt> = grid.points().map { it - offset }
+    override fun points(): Sequence<Point2dInt> = grid.points().map { it + offset }
     override fun values(): Set<Char> = grid.values()
 
     override fun toString(): String = grid.toString()

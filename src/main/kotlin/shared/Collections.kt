@@ -274,7 +274,8 @@ fun <T, K : Comparable<K>> Iterable<T>.minMaxByOrNull(selector: (T) -> K): Pair<
     var minValue = selector(minElement)
     var maxValue = minValue
 
-    for (element in iterator()) {
+    while (iterator.hasNext()) {
+        val element = iterator.next()
         val value = selector(element)
 
         if (value < minValue) {

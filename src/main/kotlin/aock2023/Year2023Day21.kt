@@ -1,6 +1,5 @@
 package aock2023
 
-import org.apache.commons.lang3.Validate.isTrue
 import org.apache.commons.math3.util.ArithmeticUtils.pow
 import shared.geometry2d.Point2dInt
 import shared.grid2d.CharGrid
@@ -30,10 +29,10 @@ data class Year2023Day21(
         val dimension = grid.dimension()
         val size = dimension.width
 
-        isTrue(start.x == size / 2 && start.y == size / 2)
-        isTrue(dimension.width == dimension.height)
-        isTrue(size % 2L == 1L)
-        isTrue(steps % size == size / 2L)
+        require(start.x == size / 2 && start.y == size / 2)
+        require(dimension.width == dimension.height)
+        require(size % 2L == 1L)
+        require(steps % size == size / 2L)
 
 
         val gridWidth = steps / size - 1L // subtract starting grid
