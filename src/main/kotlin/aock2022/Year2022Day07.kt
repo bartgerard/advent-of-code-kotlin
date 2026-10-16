@@ -1,12 +1,10 @@
 package aock2022
 
-import shared.sanitize
-
 data class Year2022Day07(
     private val terminalOutput: List<String>,
     private val fileSystem: FileSystem = FileSystem()
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne(): Long {
         fileSystem.navigate(terminalOutput)

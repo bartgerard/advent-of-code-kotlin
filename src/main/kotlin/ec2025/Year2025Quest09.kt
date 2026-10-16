@@ -2,7 +2,6 @@ package ec2025
 
 import shared.distinctPairs
 import shared.product
-import shared.sanitize
 import shared.zip
 import java.util.*
 
@@ -10,7 +9,7 @@ data class Year2025Quest09(
     private val input: Map<Int, List<Char>>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .associate { line ->
                 val (id, sequence) = line.split(":")
                 id.toInt() to sequence.asSequence().toList()

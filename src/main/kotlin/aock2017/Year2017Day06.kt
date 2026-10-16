@@ -1,12 +1,11 @@
 package aock2017
 
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2017Day06(
     private val input: List<Int>
 ) {
-    constructor(input: String) : this(input.sanitize().toIntegers())
+    constructor(input: String) : this(input.toIntegers())
 
     fun partOne() = cycles().history.size
 

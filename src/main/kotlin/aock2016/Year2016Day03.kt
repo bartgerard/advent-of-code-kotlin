@@ -1,7 +1,6 @@
 package aock2016
 
 import shared.permutations
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2016Day03(
@@ -11,7 +10,7 @@ data class Year2016Day03(
         fun isValidTriangle(a: Int, b: Int, c: Int) = a + b > c
     }
 
-    constructor(input: String) : this(input.sanitize().lines().map { it.toIntegers() })
+    constructor(input: String) : this(input.lines().map { it.toIntegers() })
 
     fun partOne() = countValidTriangles(input)
 

@@ -1,7 +1,6 @@
 package aock2024
 
 import shared.intervals
-import shared.sanitize
 import shared.toLongs
 import shared.withoutIndex
 import kotlin.math.absoluteValue
@@ -11,7 +10,7 @@ data class Year2024Day02(
     private val reports: List<List<Long>>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines().map { it.toLongs() }
+        input.lines().map { it.toLongs() }
     )
 
     fun countSafe(): Int = reports.count { isSafe(it) }

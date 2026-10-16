@@ -1,7 +1,6 @@
 package ec2025
 
 import shared.distinctPairs
-import shared.sanitize
 import shared.toIntegers
 import java.util.*
 import kotlin.math.max
@@ -11,7 +10,7 @@ data class Year2025Quest08(
     private val threads: List<Pair<Int, Int>>
 ) {
     constructor(input: String) : this(
-        input.sanitize().toIntegers()
+        input.toIntegers()
             .zipWithNext { a, b -> min(a, b) to max(a, b) }
     )
 

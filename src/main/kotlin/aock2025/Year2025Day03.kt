@@ -1,11 +1,9 @@
 package aock2025
 
-import shared.sanitize
-
 data class Year2025Day03(
     private val banks: List<BatteryBank>
 ) {
-    constructor(input: String) : this(input.sanitize().lines().map { BatteryBank.parse(it) })
+    constructor(input: String) : this(input.lines().map { BatteryBank.parse(it) })
 
     fun partOne() = banks.sumOf { bank -> bank.maxJoltage(2) }
     fun partTwo() = banks.sumOf { bank -> bank.maxJoltage(12) }

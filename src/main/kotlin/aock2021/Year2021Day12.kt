@@ -1,14 +1,13 @@
 package aock2021
 
 import shared.Graph
-import shared.sanitize
 
 data class Year2021Day12(
     private val graph: Graph<String>
 ) {
     constructor(input: String) : this(
         Graph(
-            input.sanitize()
+            input
                 .lines()
                 .map { line ->
                     line.split("-")

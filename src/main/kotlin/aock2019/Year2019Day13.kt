@@ -2,13 +2,12 @@ package aock2019
 
 import aock2019.common.LongCodeExecution
 import shared.geometry2d.Point2dInt
-import shared.sanitize
 import shared.toLongs
 
 data class Year2019Day13(
     private val program: List<Long>
 ) {
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne(): Int {
         val execution = LongCodeExecution(program.toMutableList()).run()

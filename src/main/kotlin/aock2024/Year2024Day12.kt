@@ -2,12 +2,11 @@ package aock2024
 
 import shared.geometry2d.Area2dInt
 import shared.grid2d.CharGrid
-import shared.sanitize
 
 data class Year2024Day12(
     private val grid: CharGrid
 ) {
-    constructor(input: String) : this(CharGrid(input.sanitize()))
+    constructor(input: String) : this(CharGrid(input))
 
     fun partOne() = grid.dimension().points()
         .groupBy { grid.at(it) }

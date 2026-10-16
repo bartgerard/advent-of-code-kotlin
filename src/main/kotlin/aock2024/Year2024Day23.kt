@@ -2,13 +2,12 @@ package aock2024
 
 import shared.Connection
 import shared.Network
-import shared.sanitize
 
 data class Year2024Day23(
     private val network: Network<String>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split("-") }
             .map { Connection.of(it.first(), it.last()) }
             .let { Network.ofBidirectional(it.toSet()) }

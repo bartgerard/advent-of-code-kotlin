@@ -1,13 +1,12 @@
 package aock2022
 
-import shared.sanitize
 import shared.splitByEmptyLine
 
 data class Year2022Day01(
     private val input: List<List<Long>>
 ) {
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .splitByEmptyLine()
             .map { lines -> lines.lines().map { it.toLong() } }
     )

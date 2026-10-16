@@ -3,14 +3,13 @@ package aock2023
 import shared.algorithm.karger.ContractableGraph
 import shared.algorithm.karger.Edge
 import shared.productOf
-import shared.sanitize
 
 data class Year2023Day25(
     private val edges: List<Edge<String>>
 ) {
     // https://csacademy.com/app/graph_editor/
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split(": ") }
             .flatMap({ line ->
                 line[1].split(" ")

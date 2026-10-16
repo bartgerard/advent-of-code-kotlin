@@ -4,13 +4,12 @@ import shared.Spiral
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
 import shared.range.length
-import shared.sanitize
 import kotlin.math.absoluteValue
 
 data class Year2017Day03(
     private val value: Int
 ) {
-    constructor(input: String) : this(input.sanitize().toInt())
+    constructor(input: String) : this(input.toInt())
 
     // 1, 9, 25, 49, 81..
     // 1^2, 3^2, 5^2, 7^2, 9^2..

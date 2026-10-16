@@ -1,7 +1,6 @@
 package ec2025
 
 import shared.range.length
-import shared.sanitize
 import shared.toLongs
 
 data class Year2025Quest13(
@@ -22,7 +21,7 @@ data class Year2025Quest13(
             }
     }
 
-    constructor(input: String) : this(input.sanitize().lines().map { parseRange(it) })
+    constructor(input: String) : this(input.lines().map { parseRange(it) })
 
     fun partOne() = rotate(2025L)
     fun partTwo() = rotate(20252025L)

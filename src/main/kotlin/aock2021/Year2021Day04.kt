@@ -2,7 +2,6 @@ package aock2021
 
 import shared.grid2d.BingoGrid
 import shared.grid2d.BingoVerifier
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toIntegers
 
@@ -10,7 +9,7 @@ data class Year2021Day04(
     private val numbers: List<Int>,
     private val boards: List<BingoGrid>
 ) {
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input[0].toIntegers(),
         input.drop(1).map { BingoGrid(it) }

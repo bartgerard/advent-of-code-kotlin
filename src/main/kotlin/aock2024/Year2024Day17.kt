@@ -1,6 +1,5 @@
 package aock2024
 
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toIntegers
 import shared.toLongs
@@ -15,7 +14,7 @@ data class Year2024Day17(
         const val C = 2
     }
 
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input[0].toLongs(),
         input[1].toIntegers()

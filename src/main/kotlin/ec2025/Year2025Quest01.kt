@@ -1,7 +1,6 @@
 package ec2025
 
 import shared.geometry2d.Vector2dInt
-import shared.sanitize
 import shared.spatial.Direction
 import shared.splitByEmptyLine
 
@@ -9,7 +8,7 @@ data class Year2025Quest01(
     private val names: List<String>,
     private val instructions: List<Vector2dInt>
 ) {
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input[0].split(","),
         input[1].split(",")

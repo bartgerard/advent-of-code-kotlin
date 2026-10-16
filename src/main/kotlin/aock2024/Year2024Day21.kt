@@ -5,14 +5,13 @@ import shared.cartesianProduct
 import shared.generate
 import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
-import shared.sanitize
 import shared.toIntegers
 import kotlin.math.absoluteValue
 
 data class Year2024Day21(
     private val codes: List<String>
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = codes.sumOf { complexity(it, 2) }
 

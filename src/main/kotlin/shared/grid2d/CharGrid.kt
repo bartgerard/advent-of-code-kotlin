@@ -3,7 +3,6 @@ package shared.grid2d
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
-import shared.sanitize
 
 data class CharGrid(
     val grid: List<MutableList<Char>>
@@ -13,7 +12,7 @@ data class CharGrid(
         defaultValue: Char
     ) : this(MutableList(dimension.height) { MutableList(dimension.width) { defaultValue } })
 
-    constructor(input: String) : this(input.sanitize().lines().map { it.toMutableList() }.toMutableList())
+    constructor(input: String) : this(input.lines().map { it.toMutableList() }.toMutableList())
 
     fun deepCopy() = CharGrid(grid.map { it.toMutableList() }.toMutableList())
 

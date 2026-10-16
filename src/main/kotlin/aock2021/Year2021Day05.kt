@@ -3,14 +3,13 @@ package aock2021
 import shared.distinctPairs
 import shared.geometry2d.LineSegment2dInt
 import shared.geometry2d.Point2dInt
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2021Day05(
     private val lines: List<LineSegment2dInt>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.toIntegers() }
             .map {
                 LineSegment2dInt(

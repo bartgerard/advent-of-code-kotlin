@@ -4,7 +4,6 @@ import shared.firstRepeated
 import shared.geometry2d.OrientedPoint
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
-import shared.sanitize
 import shared.spatial.Direction
 import shared.spatial.Turn
 
@@ -12,7 +11,7 @@ data class Year2016Day01(
     private val input: List<Pair<Turn, Int>>
 ) {
     constructor(input: String) : this(
-        input.sanitize().split(", ")
+        input.split(", ")
             .map { Turn.parse(it[0]) to it.substring(1).toInt() }
     )
 

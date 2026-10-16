@@ -3,7 +3,6 @@ package aock2024
 import shared.geometry2d.Dimension2d
 import shared.grid2d.CharGrid
 import shared.grid2d.columns
-import shared.sanitize
 import shared.splitByEmptyLine
 
 data class Year2024Day25(
@@ -11,7 +10,7 @@ data class Year2024Day25(
     private val locks: List<List<Int>>,
     private val keys: List<List<Int>>
 ) {
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine().map { CharGrid(it) })
+    constructor(input: String) : this(input.splitByEmptyLine().map { CharGrid(it) })
 
     constructor(grids: List<CharGrid>) : this(
         grids[0].dimension(),

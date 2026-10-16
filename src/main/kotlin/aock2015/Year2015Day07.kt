@@ -1,7 +1,5 @@
 package aock2015
 
-import shared.sanitize
-
 data class Year2015Day07(
     private val circuit: Circuit
 ) {
@@ -15,8 +13,7 @@ data class Circuit(
     private val instructionByOutput: Map<String, Instruction>
 ) {
     companion object {
-        fun parse(input: String) = input.sanitize()
-            .lines()
+        fun parse(input: String) = input.lines()
             .associate { line ->
                 line.split(" -> ")
                     .let { it[1].trim() to Instruction.parse(it[0]) }

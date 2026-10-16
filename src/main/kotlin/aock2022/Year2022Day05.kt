@@ -1,6 +1,5 @@
 package aock2022
 
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toIntegers
 import shared.transpose
@@ -30,7 +29,7 @@ data class Year2022Day05(
             .map { line -> line.toIntegers().let { RearrangementProcedure(it[0], it[1], it[2]) } }
     }
 
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
 
     constructor(input: List<String>) : this(
         parseStacks(input[0]),

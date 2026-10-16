@@ -2,14 +2,13 @@ package shared.grid2d
 
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
-import shared.sanitize
 import shared.toIntegers
 
 data class BingoGrid(
     val grid: IntGrid,
     val marked: MutableList<Point2dInt> = mutableListOf()
 ) : Grid<Int> {
-    constructor(input: String) : this(IntGrid(input.sanitize().lines().map { it.toIntegers().toMutableList() }
+    constructor(input: String) : this(IntGrid(input.lines().map { it.toIntegers().toMutableList() }
         .toMutableList()))
 
     override fun grid(): List<List<Int>> = grid.grid()

@@ -6,12 +6,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.long
 import shared.cartesianProduct
-import shared.sanitize
 
 data class Year2021Day18(
     private val input: List<SnailfishNumber>
 ) {
-    constructor(input: String) : this(input.sanitize().lines().map { SnailfishNumber.parse(it) })
+    constructor(input: String) : this(input.lines().map { SnailfishNumber.parse(it) })
 
     fun partOne(): Long = input
         .reduce { acc, number -> acc + number }

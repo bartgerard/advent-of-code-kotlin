@@ -2,14 +2,13 @@ package shared.grid2d
 
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
-import shared.sanitize
 
 data class IntGrid(
     val grid: List<MutableList<Int>>
 ) : MutableGrid<Int> {
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { line -> line.asSequence().map { it.digitToInt() }.toMutableList() }
             .toMutableList()
     )

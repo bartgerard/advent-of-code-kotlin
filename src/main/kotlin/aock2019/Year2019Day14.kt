@@ -1,6 +1,5 @@
 package aock2019
 
-import shared.sanitize
 import kotlin.math.max
 
 data class Year2019Day14(
@@ -11,7 +10,7 @@ data class Year2019Day14(
         const val FUEL = "FUEL"
     }
 
-    constructor(input: String) : this(input.sanitize().lines().map { Reaction.parse(it) })
+    constructor(input: String) : this(input.lines().map { Reaction.parse(it) })
 
     fun partOne(targetAmountOfFuel: Long) = findRequiredAmountOfOreFor(targetAmountOfFuel)
 

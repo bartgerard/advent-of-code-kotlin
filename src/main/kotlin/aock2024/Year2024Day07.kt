@@ -1,6 +1,5 @@
 package aock2024
 
-import shared.sanitize
 import shared.toLongs
 
 data class Year2024Day07(
@@ -16,7 +15,7 @@ data class Year2024Day07(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map {
                 val parts = it.split(":")
                 parts[0].toLong() to parts[1].toLongs()

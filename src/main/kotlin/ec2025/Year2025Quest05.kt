@@ -1,14 +1,13 @@
 package ec2025
 
 import shared.minMaxByOrNull
-import shared.sanitize
 import shared.toLongs
 
 data class Year2025Quest05(
     private val input: Map<Long, Fishbone>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split(":") }
             .associate { (id, numbers) -> id.toLong() to Fishbone.from(numbers.toLongs()) }
     )

@@ -2,7 +2,6 @@ package aock2022
 
 import shared.game.Outcome
 import shared.game.RoShamBo
-import shared.sanitize
 
 data class Year2022Day02(
     private val input: List<Pair<String, String>>
@@ -54,7 +53,7 @@ data class Year2022Day02(
     }
 
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .lines()
             .map { line -> line.split(" ").let { it[0] to it[1] } }
     )

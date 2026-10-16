@@ -1,12 +1,10 @@
 package aock2021
 
-import shared.sanitize
-
 data class Year2021Day08(
     private val input: List<Note>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split(" | ") }
             .map {
                 Note(

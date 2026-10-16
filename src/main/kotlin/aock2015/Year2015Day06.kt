@@ -6,7 +6,6 @@ import shared.grid2d.MutableGrid
 import shared.grid2d.count
 import shared.grid2d.sumOf
 import shared.grid2d.update
-import shared.sanitize
 import shared.toRectangle
 import kotlin.math.max
 
@@ -17,7 +16,7 @@ data class Year2015Day06(
         val DIMENSION = Dimension2d(1000, 1000)
     }
 
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = ArrayGrid(DIMENSION, false)
         .also { grid -> instructions.forEach { switch(grid, it) } }

@@ -1,7 +1,6 @@
 package aock2021
 
 import shared.middle
-import shared.sanitize
 
 data class Year2021Day10(
     private val input: List<String>
@@ -27,7 +26,7 @@ data class Year2021Day10(
         )
     }
 
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = input.mapNotNull { it.firstIllegalCharacter() }
         .sumOf { pointsByIllegalCharacter[it] ?: 0 }

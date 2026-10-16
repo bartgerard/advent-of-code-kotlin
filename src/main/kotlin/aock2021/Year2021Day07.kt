@@ -1,7 +1,6 @@
 package aock2021
 
 import shared.median
-import shared.sanitize
 import shared.toLongs
 import shared.triangular
 import kotlin.math.abs
@@ -9,7 +8,7 @@ import kotlin.math.abs
 data class Year2021Day07(
     private val input: List<Long>
 ) {
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne() = input.sumOf { abs(it - input.median()) }
 

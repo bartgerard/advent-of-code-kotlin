@@ -1,7 +1,6 @@
 package ec2025
 
 import shared.ComplexNumber
-import shared.sanitize
 
 data class Year2025Quest02(
     private val input: Map<String, ComplexNumber>
@@ -30,7 +29,7 @@ data class Year2025Quest02(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split("=") }
             .associate { it[0] to ComplexNumber.parse(it[1]) }
     )

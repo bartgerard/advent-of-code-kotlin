@@ -4,7 +4,6 @@ import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
-import shared.sanitize
 import shared.spatial.Direction
 import shared.splitByEmptyLine
 import java.util.*
@@ -14,7 +13,7 @@ data class Year2024Day15(
     private val directions: List<Direction>
 ) {
 
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         Warehouse.parse(input[0]),
         input[1].lines().flatMap { line -> line.toList().map { Direction.parse(it) } }
@@ -75,11 +74,7 @@ data class Warehouse(
     private fun canMove(box: Box, d: Vector2dInt): Boolean {
         val points = box.movement(d)
 
-        if (!Collections.disjoint(points, walls)) {
-            return false
-        }
-
-        return points.mapNotNull { findBox(it) }
+        return Collections.disjoint(points, walls) && points.mapNotNull { findBox(it) }
             .distinct()
             .filter { it != box }
             .all { canMove(it, d) }

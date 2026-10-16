@@ -1,7 +1,6 @@
 package aock2024
 
 import shared.frequencies
-import shared.sanitize
 import shared.table
 import shared.transpose
 import kotlin.math.absoluteValue
@@ -15,7 +14,7 @@ data class Year2024Day01(
     }
 
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .table(SEPARATOR)
             .transpose()
             .map { list -> list.map { it.toLong() }.sorted() }

@@ -1,6 +1,5 @@
 package ec2025
 
-import shared.sanitize
 import shared.toLongs
 import kotlin.math.abs
 
@@ -11,7 +10,7 @@ data class Year2025Quest11(
         fun checksum(flock: List<Long>): Long = flock.mapIndexed { index, ducks -> ducks * (index + 1) }.sum()
     }
 
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne() = checksum(simulateRounds(flock, 10))
     fun partTwo() = countRoundsToStabilize(flock)

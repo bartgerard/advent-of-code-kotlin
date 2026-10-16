@@ -1,7 +1,5 @@
 package aock2019
 
-import shared.sanitize
-
 data class Year2019Day04(
     private val range: IntRange
 ) {
@@ -30,7 +28,7 @@ data class Year2019Day04(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines().first().split("-")
+        input.lines().first().split("-")
             .let { (start, end) -> IntRange(start.toInt(), end.toInt()) }
     )
 

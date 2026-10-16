@@ -2,7 +2,6 @@ package aock2025
 
 import shared.geometry2d.Dimension2d
 import shared.grid2d.CharGrid
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toIntegers
 
@@ -12,7 +11,7 @@ data class Year2025Day12(
     private val shapes: List<PresentShape>,
     private val requirements: List<Region>
 ) {
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input.dropLast(1).map { PresentShape.parse(it) },
         input.last().lines().map { Region.parse(it) }

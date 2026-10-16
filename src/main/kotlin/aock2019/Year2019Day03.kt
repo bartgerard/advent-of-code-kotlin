@@ -3,13 +3,12 @@ package aock2019
 import shared.geometry2d.LineSegment2dInt
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
-import shared.sanitize
 import shared.spatial.Direction
 
 data class Year2019Day03(
     private val wires: List<Wire>
 ) {
-    constructor(input: String) : this(input.sanitize().lines().map { Wire.parse(it) })
+    constructor(input: String) : this(input.lines().map { Wire.parse(it) })
 
     fun partOne() = wires.let { (w1, w2) ->
         w1.intersect(w2)

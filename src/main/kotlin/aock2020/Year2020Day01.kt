@@ -1,12 +1,11 @@
 package aock2020
 
-import shared.sanitize
 import shared.toLongs
 
 data class Year2020Day01(
     private val input: List<Long>
 ) {
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne(sum: Long) = findPairsWithSum(sum)
         ?.let { (a, b) -> a * b }

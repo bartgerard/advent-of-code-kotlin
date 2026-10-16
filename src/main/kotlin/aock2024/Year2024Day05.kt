@@ -1,6 +1,5 @@
 package aock2024
 
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toIntegers
 
@@ -10,7 +9,7 @@ data class Year2024Day05(
 ) {
 
     constructor(input: String) : this(
-        input.sanitize().splitByEmptyLine()
+        input.splitByEmptyLine()
     )
 
     constructor(input: List<String>) : this(

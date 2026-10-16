@@ -1,7 +1,5 @@
 package aock2020
 
-import shared.sanitize
-
 data class Year2020Day07(
     private val rules: Map<String, List<Pair<Int, String>>>
 ) {
@@ -12,7 +10,7 @@ data class Year2020Day07(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .filterNot { line -> line.contains(NO_OTHER) }
             .associate { line ->
                 val rules = BAG_REGEX.findAll(line).map { it.destructured }

@@ -1,7 +1,6 @@
 package ec2025
 
 import shared.prefixes
-import shared.sanitize
 import shared.splitByEmptyLine
 
 data class Year2025Quest07(
@@ -15,7 +14,7 @@ data class Year2025Quest07(
 
     private val cache = mutableMapOf<Pair<Char, Int>, Long>()
 
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input.first().split(","),
         input.last().lines()

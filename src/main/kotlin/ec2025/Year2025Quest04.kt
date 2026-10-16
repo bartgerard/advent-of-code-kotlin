@@ -1,6 +1,5 @@
 package ec2025
 
-import shared.sanitize
 import shared.toLongs
 import kotlin.math.floor
 
@@ -8,7 +7,7 @@ data class Year2025Quest04(
     private val axes: List<Axis>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { line -> Axis(line.toLongs().map { Gear(it) }) }
     )
 

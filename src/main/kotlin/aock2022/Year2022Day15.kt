@@ -4,7 +4,6 @@ import shared.geometry2d.Point2dInt
 import shared.range.length
 import shared.range.toLongRange
 import shared.range.without
-import shared.sanitize
 import shared.toIntegers
 import kotlin.math.absoluteValue
 
@@ -12,7 +11,7 @@ data class Year2022Day15(
     private val samples: List<Sample>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.toIntegers() }
             .map {
                 Sample(

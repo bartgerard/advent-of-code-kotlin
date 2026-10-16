@@ -2,7 +2,6 @@ package aock2021
 
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
-import shared.sanitize
 import kotlin.math.absoluteValue
 
 data class Year2021Day02(
@@ -18,7 +17,7 @@ data class Year2021Day02(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split(" ") }
             .map { it[0] to it[1].toInt() }
             .map { (direction, distance) -> toVector(direction, distance) }

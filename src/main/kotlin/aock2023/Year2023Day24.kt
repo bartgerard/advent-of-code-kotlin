@@ -7,7 +7,6 @@ import shared.geometry3d.Box3d
 import shared.geometry3d.Point3d
 import shared.geometry3d.Ray3d
 import shared.geometry3d.Vector3d
-import shared.sanitize
 import shared.spatial.Axis
 import shared.toDoubles
 import kotlin.math.roundToLong
@@ -21,7 +20,7 @@ data class Year2023Day24(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map {
                 val (point, direction) = it.split("@")
                 Ray3d(Point3d(point.toDoubles()), Vector3d(direction.toDoubles()))
@@ -32,7 +31,7 @@ data class Year2023Day24(
         Year2023Day24(rays.map { Ray3d(Point3d(it.point.x, it.point.y), Vector3d(it.direction.x, it.direction.y)) })
 
     fun partOne(min: Long, max: Long): Int {
-        val testArea = (min.toDouble()..max.toDouble()).let { it -> Box3d(it, it) }
+        val testArea = (min.toDouble()..max.toDouble()).let { Box3d(it, it) }
         return Ray3d.intersectionsFor(rays)
             .filter { it.intersectionTimes().all { t -> t >= 0 } }
             .count { testArea.contains(it.intersectionPoint()) }

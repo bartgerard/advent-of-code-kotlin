@@ -2,13 +2,12 @@ package aock2021
 
 import shared.binary.BinaryNumber
 import shared.firstRepeated
-import shared.sanitize
 import java.util.Comparator.naturalOrder
 
 data class Year2021Day03(
     private val input: List<String>
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne(): Int {
         val middle = input.size / 2 + 1

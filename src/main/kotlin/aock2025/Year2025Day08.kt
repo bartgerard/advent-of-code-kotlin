@@ -3,7 +3,6 @@ package aock2025
 import shared.distinctPairs
 import shared.geometry3d.Point3d
 import shared.product
-import shared.sanitize
 import shared.toDoubles
 
 private typealias Connection = Pair<Point3d, Point3d>
@@ -12,7 +11,7 @@ data class Year2025Day08(
     private val points: Set<Point3d>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.toDoubles().let { (x, y, z) -> Point3d(x, y, z) } }
             .toSet()
     )

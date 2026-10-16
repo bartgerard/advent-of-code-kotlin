@@ -2,7 +2,6 @@ package aock2022
 
 import shared.product
 import shared.productOf
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toLongs
 
@@ -10,7 +9,7 @@ data class Year2022Day11(
     private val monkeys: Monkeys
 ) {
     constructor(input: String) : this(
-        input.sanitize().splitByEmptyLine()
+        input.splitByEmptyLine()
             .map { Monkey.parse(it.lines()) }
             .let { Monkeys(it) }
     )

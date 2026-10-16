@@ -1,12 +1,11 @@
 package aock2019
 
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2019Day02(
     private val program: List<Int>
 ) {
-    constructor(input: String) : this(input.sanitize().toIntegers())
+    constructor(input: String) : this(input.toIntegers())
 
     fun partOne(noun: Int, verb: Int) = IntCode.run(IntCode.alter(program, noun, verb))
 

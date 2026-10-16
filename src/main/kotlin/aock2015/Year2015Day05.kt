@@ -1,7 +1,5 @@
 package aock2015
 
-import shared.sanitize
-
 data class Year2015Day05(
     private val strings: List<String>
 ) {
@@ -13,7 +11,7 @@ data class Year2015Day05(
         private val REPEATING_LETTER_WITH_ONE_LETTER_BETWEEN_REGEX = "(\\w)\\w\\1".toRegex()
     }
 
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = strings.count { isNice(it) }
 

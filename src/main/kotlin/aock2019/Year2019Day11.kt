@@ -1,7 +1,6 @@
 package aock2019
 
 import aock2019.common.LongCodeExecution
-import shared.sanitize
 import shared.toLongs
 import java.util.concurrent.BlockingQueue
 import java.util.concurrent.LinkedBlockingQueue
@@ -9,7 +8,7 @@ import java.util.concurrent.LinkedBlockingQueue
 data class Year2019Day11(
     private val program: List<Long>
 ) {
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne(): Long {
         val camera = LinkedBlockingQueue<Long>()
@@ -24,6 +23,4 @@ data class Year2019Day11(
 data class Robot(
     val camera: BlockingQueue<Long>,
     val instructions: BlockingQueue<Long>,
-) {
-
-}
+)

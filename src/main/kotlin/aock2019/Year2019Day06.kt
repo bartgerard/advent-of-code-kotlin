@@ -1,13 +1,12 @@
 package aock2019
 
 import shared.TreeNode
-import shared.sanitize
 
 data class Year2019Day06(
     private val nodes: Map<String, TreeNode<String>>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map {
                 it.split(")")
                     .let { (center, orbit) -> Pair(center, orbit) }

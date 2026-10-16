@@ -7,7 +7,6 @@ import com.microsoft.z3.Status
 import shared.SystemOfLinearEquations
 import shared.algorithm.dijkstra.Dijkstra
 import shared.algorithm.dijkstra.Solution
-import shared.sanitize
 import shared.toIntegers
 import shared.toLongs
 import shared.transpose
@@ -16,7 +15,7 @@ data class Year2025Day10(
     private val factories: List<Factory>
 ) {
 
-    constructor(input: String) : this(input.sanitize().lines().map { Factory.parse(it) })
+    constructor(input: String) : this(input.lines().map { Factory.parse(it) })
 
     fun partOne() = factories.sumOf { it.findFewestButtonsPressesForIndicatorLights() }
     fun partTwo() = factories.sumOf { it.findFewestButtonsPressesForJoltageRequirements() }

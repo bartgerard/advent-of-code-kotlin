@@ -2,12 +2,11 @@ package aock2018
 
 import shared.distinctPairs
 import shared.frequencies
-import shared.sanitize
 
 data class Year2018Day02(
     private val input: List<String>
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = input.map { it.frequencies() }
         .let { frequenciesByLine ->

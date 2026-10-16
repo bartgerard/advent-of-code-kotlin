@@ -1,14 +1,13 @@
 package aock2021
 
 import shared.frequencies
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2021Day06(
     private val input: Map<Int, Long>
 ) {
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .toIntegers()
             .frequencies()
             .mapValues { (_, count) -> count.toLong() }

@@ -7,7 +7,6 @@ import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
 import shared.grid2d.OffsetCharGrid
 import shared.grid2d.fill
-import shared.sanitize
 import shared.toIntegers
 import kotlin.math.max
 import kotlin.math.min
@@ -16,7 +15,7 @@ data class Year2022Day14(
     private val lines: List<Rectangle2dInt>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .flatMap { line ->
                 line.toIntegers().chunked(2)
                     .map { Point2dInt(it) }

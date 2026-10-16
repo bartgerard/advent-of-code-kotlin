@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import shared.indicesOf
 import shared.productOf
-import shared.sanitize
 import shared.splitByEmptyLine
 
 data class Year2022Day13(
@@ -18,7 +17,7 @@ data class Year2022Day13(
     }
 
     constructor(input: String) : this(
-        input.sanitize().splitByEmptyLine()
+        input.splitByEmptyLine()
             .map { packets -> packets.lines().map { PacketData.parse(it) } }
     )
 

@@ -2,13 +2,12 @@ package aock2022
 
 import shared.range.contains
 import shared.range.overlaps
-import shared.sanitize
 
 data class Year2022Day04(
     private val input: List<Pair<LongRange, LongRange>>
 ) {
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .lines()
             .map { line ->
                 line.split("-", ",")

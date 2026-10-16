@@ -4,7 +4,6 @@ import shared.algorithm.dijkstra.Dijkstra
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.grid2d.CharGrid
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2024Day18(
@@ -21,7 +20,7 @@ data class Year2024Day18(
         start: Point2dInt,
         destination: Point2dInt,
         input: String
-    ) : this(start, destination, input.sanitize().lines().map { it.toIntegers() }.map { Point2dInt(it[0], it[1]) })
+    ) : this(start, destination, input.lines().map { it.toIntegers() }.map { Point2dInt(it[0], it[1]) })
 
     fun partOne(time: Int): Long {
         val dimension = Dimension2d(destination.x + 1, destination.y + 1)

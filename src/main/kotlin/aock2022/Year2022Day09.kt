@@ -1,7 +1,6 @@
 package aock2022
 
 import shared.geometry2d.Point2dInt
-import shared.sanitize
 import shared.spatial.Direction
 import kotlin.math.absoluteValue
 
@@ -9,7 +8,7 @@ data class Year2022Day09(
     private val motions: List<Pair<Direction, Int>>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { it.split(' ') }
             .map { Direction.parse(it[0].first()) to it[1].toInt() }
     )

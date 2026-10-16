@@ -3,7 +3,6 @@ package aock2025
 import shared.distinctPairs
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Rectangle2dInt
-import shared.sanitize
 import shared.toIntegers
 import shared.zipWithNextCyclical
 
@@ -11,7 +10,7 @@ data class Year2025Day09(
     private val points: List<Point2dInt>
 ) {
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .lines()
             .map { it.toIntegers() }
             .map { (x, y) -> Point2dInt(x, y) }

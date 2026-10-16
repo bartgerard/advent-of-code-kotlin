@@ -1,7 +1,6 @@
 package aock2025
 
 import shared.product
-import shared.sanitize
 
 data class Year2025Day11(
     private val reactor: Reactor
@@ -16,7 +15,7 @@ data class Year2025Day11(
         val REQUIRED_DEVICES = setOf(FFT, DAC)
     }
 
-    constructor(input: String) : this(Reactor(input.sanitize().lines().map { Device.parse(it) }))
+    constructor(input: String) : this(Reactor(input.lines().map { Device.parse(it) }))
 
     fun partOne() = reactor.countAllPossiblePathsV2(OriginWithState(YOU), OUT)
     fun partTwo() = reactor.countAllPossiblePathsV2(OriginWithState(SVR), OUT, REQUIRED_DEVICES)

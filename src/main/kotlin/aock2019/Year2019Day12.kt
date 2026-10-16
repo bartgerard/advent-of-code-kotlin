@@ -3,7 +3,6 @@ package aock2019
 import shared.geometry3d.Point3d
 import shared.geometry3d.Vector3d
 import shared.lcm
-import shared.sanitize
 import shared.spatial.Axis
 import shared.toDoubles
 import kotlin.math.abs
@@ -12,7 +11,7 @@ data class Year2019Day12(
     val moons: List<Moon>
 ) {
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { Moon(Point3d(it.toDoubles())) }
     )
 

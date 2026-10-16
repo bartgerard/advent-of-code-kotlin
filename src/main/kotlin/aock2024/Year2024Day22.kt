@@ -1,6 +1,5 @@
 package aock2024
 
-import shared.sanitize
 import shared.toLongs
 
 data class Year2024Day22(
@@ -32,7 +31,7 @@ data class Year2024Day22(
         fun toPriceChanges(values: List<Long>) = values.zipWithNext { a, b -> b - a }
     }
 
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne() = initialSecretNumbers.sumOf { generate(it, 2001).last() }
 

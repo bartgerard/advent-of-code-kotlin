@@ -2,7 +2,6 @@ package aock2016
 
 import shared.geometry2d.Point2dInt
 import shared.grid2d.CharGrid
-import shared.sanitize
 import shared.spatial.Direction
 
 data class Year2016Day02(
@@ -14,7 +13,7 @@ data class Year2016Day02(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { line -> line.map { Direction.parse(it) } })
 
     fun partOne() = traverseKeyPad(

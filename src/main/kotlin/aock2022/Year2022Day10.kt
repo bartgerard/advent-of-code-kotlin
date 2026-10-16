@@ -1,11 +1,9 @@
 package aock2022
 
-import shared.sanitize
-
 data class Year2022Day10(
     private val instructions: List<String>
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne(): Long {
         return CPU().execute(instructions)

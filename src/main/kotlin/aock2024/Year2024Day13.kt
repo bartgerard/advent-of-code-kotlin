@@ -5,7 +5,6 @@ import com.microsoft.z3.IntNum
 import com.microsoft.z3.Status
 import shared.geometry2d.x
 import shared.geometry2d.y
-import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toLongs
 
@@ -16,7 +15,7 @@ data class Year2024Day13(
         const val CONVERSION = 10000000000000L
     }
 
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine().map { it.toLongs() }.map { Machine(it) })
+    constructor(input: String) : this(input.splitByEmptyLine().map { it.toLongs() }.map { Machine(it) })
 
     fun partOne() = machines.sumOf { it.solve() }
     fun partTwo() =

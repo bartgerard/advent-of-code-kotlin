@@ -1,7 +1,6 @@
 package aock2015
 
 import shared.permutations
-import shared.sanitize
 import shared.zipWithNextCyclical
 
 data class Year2015Day13(
@@ -14,7 +13,7 @@ data class Year2015Day13(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map {
                 val (name1, signIndication, happiness, name2) = regex.matchEntire(it)!!.destructured
                 val sign = when (signIndication) {

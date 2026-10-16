@@ -1,6 +1,5 @@
 package aock2025
 
-import shared.sanitize
 import kotlin.math.absoluteValue
 
 data class Year2025Day01(
@@ -12,7 +11,7 @@ data class Year2025Day01(
     }
 
     constructor(input: String) : this(
-        input.sanitize().lines()
+        input.lines()
             .map { (if (it[0] == 'L') -1 else 1) * it.substring(1).toInt() }
             .toList()
     )

@@ -4,7 +4,6 @@ import shared.groupByIndexRemainder
 import shared.range.length
 import shared.range.merge
 import shared.range.mergeOneInPlace
-import shared.sanitize
 import shared.sum
 import kotlin.math.min
 
@@ -14,7 +13,7 @@ data class Year2024Day09(
 ) {
     constructor(input: String) : this(
         Disk.parse(input),
-        input.sanitize().chunked(1).map { it.toInt() }.groupByIndexRemainder(2)
+        input.chunked(1).map { it.toInt() }.groupByIndexRemainder(2)
     )
 
     fun partOne() = disk.also { it.compact(false) }.checksum()
@@ -33,7 +32,7 @@ data class Disk(
             val files = mutableListOf<File>()
             val spaces = mutableListOf<LongRange>()
 
-            val values = input.sanitize().chunked(1)
+            val values = input.chunked(1)
             var position = 0L
 
             for (index in values.indices) {
@@ -106,7 +105,7 @@ data class File(
 
 // (slow part 1)
 
-val groupedByRemainder = input.sanitize().chunked(1).map { it.toInt() }.groupByIndexRemainder(2)
+val groupedByRemainder = input.chunked(1).map { it.toInt() }.groupByIndexRemainder(2)
 
 val files = groupedByRemainder[0]
 val freeSpace = groupedByRemainder[1]

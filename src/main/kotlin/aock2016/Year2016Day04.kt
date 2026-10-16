@@ -1,11 +1,9 @@
 package aock2016
 
-import shared.sanitize
-
 data class Year2016Day04(
     private val input: List<Room>
 ) {
-    constructor(input: String) : this(input.sanitize().lines().map { Room.parse(it) })
+    constructor(input: String) : this(input.lines().map { Room.parse(it) })
 
     fun partOne() = input.filter { it.isValid() }.sumOf { it.sectorId }
     fun partTwo() = input.first { it.name().contains("northpole object") }.sectorId

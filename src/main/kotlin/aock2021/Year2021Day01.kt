@@ -1,6 +1,5 @@
 package aock2021
 
-import shared.sanitize
 import shared.toLongs
 
 data class Year2021Day01(
@@ -12,7 +11,7 @@ data class Year2021Day01(
             .count { it > 0 }
     }
 
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun partOne() = countIncreased(input)
 

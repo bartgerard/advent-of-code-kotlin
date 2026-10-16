@@ -1,13 +1,12 @@
 package aock2017
 
 import shared.Predicate
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2017Day05(
     private val input: List<Int>
 ) {
-    constructor(input: String) : this(input.sanitize().toIntegers())
+    constructor(input: String) : this(input.toIntegers())
 
     fun partOne() = escape { false }
 

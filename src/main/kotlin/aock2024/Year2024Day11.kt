@@ -1,6 +1,5 @@
 package aock2024
 
-import shared.sanitize
 import shared.toLongs
 import kotlin.math.log10
 import kotlin.math.pow
@@ -44,7 +43,7 @@ data class Year2024Day11(
         }
     }
 
-    constructor(input: String) : this(input.sanitize().toLongs())
+    constructor(input: String) : this(input.toLongs())
 
     fun stonesAfter(blinks: Int): Long = stones.sumOf { expand(it, blinks) }
 

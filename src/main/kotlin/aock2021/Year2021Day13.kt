@@ -3,7 +3,6 @@ package aock2021
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.grid2d.CharGrid
-import shared.sanitize
 import shared.spatial.Axis
 import shared.splitByEmptyLine
 import shared.toIntegers
@@ -12,7 +11,7 @@ data class Year2021Day13(
     private val dots: List<Point2dInt>,
     private val instructions: List<Instruction>
 ) {
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input[0].lines().map { Point2dInt(it.toIntegers()) },
         input[1].lines()

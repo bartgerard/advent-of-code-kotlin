@@ -1,11 +1,9 @@
 package aock2015
 
-import shared.sanitize
-
 data class Year2015Day08(
     private val lines: List<String>
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = lines.sumOf { it.length - representationLength(it) }
 

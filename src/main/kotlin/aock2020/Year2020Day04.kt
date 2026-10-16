@@ -1,6 +1,5 @@
 package aock2020
 
-import shared.sanitize
 import shared.splitByEmptyLine
 
 data class Year2020Day04(
@@ -27,7 +26,7 @@ data class Year2020Day04(
     }
 
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .splitByEmptyLine()
             .map { line ->
                 line.split(" ", "\n").associate {

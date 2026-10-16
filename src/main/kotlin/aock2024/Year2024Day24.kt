@@ -1,7 +1,6 @@
 package aock2024
 
 import shared.difference
-import shared.sanitize
 import shared.splitByEmptyLine
 import java.util.*
 
@@ -36,7 +35,7 @@ data class Year2024Day24(
         fun toPair(value: String) = value[0] to value.substring(1).toInt()
     }
 
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input[0].lines()
             .map { it.split(": ") }

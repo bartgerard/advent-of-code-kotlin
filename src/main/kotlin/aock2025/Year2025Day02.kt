@@ -1,6 +1,5 @@
 package aock2025
 
-import shared.sanitize
 import shared.toLongRanges
 
 data class Year2025Day02(
@@ -11,7 +10,7 @@ data class Year2025Day02(
         val REPEATED_AT_LEAST_TWICE = "(\\d+)\\1+".toRegex()
     }
 
-    constructor(input: String) : this(input.sanitize().toLongRanges())
+    constructor(input: String) : this(input.toLongRanges())
 
     fun partOne() = filterByPattern(REPEATED_ONCE).sum()
 

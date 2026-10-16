@@ -5,13 +5,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2015Day12(
     private val input: List<String>
 ) {
-    constructor(input: String) : this(input.sanitize().lines())
+    constructor(input: String) : this(input.lines())
 
     fun partOne() = input.flatMap { it.toIntegers() }
         .sum()

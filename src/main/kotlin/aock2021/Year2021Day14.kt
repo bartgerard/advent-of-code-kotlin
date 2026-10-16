@@ -2,14 +2,13 @@ package aock2021
 
 import shared.frequencies
 import shared.minMaxOrNull
-import shared.sanitize
 import shared.splitByEmptyLine
 
 data class Year2021Day14(
     private val polymerTemplate: String,
     private val insertionRules: Map<String, List<String>>
 ) {
-    constructor(input: String) : this(input.sanitize().splitByEmptyLine())
+    constructor(input: String) : this(input.splitByEmptyLine())
     constructor(input: List<String>) : this(
         input[0],
         input[1].lines()

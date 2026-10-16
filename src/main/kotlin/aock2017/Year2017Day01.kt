@@ -1,11 +1,9 @@
 package aock2017
 
-import shared.sanitize
-
 data class Year2017Day01(
     private val input: List<Int>
 ) {
-    constructor(input: String) : this(input.sanitize().chunked(1).map { it.toInt() })
+    constructor(input: String) : this(input.chunked(1).map { it.toInt() })
 
     fun partOne() = (input + input.first()).zipWithNext { x, y -> x to y }
         .filter { it.first == it.second }

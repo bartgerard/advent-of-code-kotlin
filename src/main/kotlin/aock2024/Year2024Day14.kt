@@ -5,7 +5,6 @@ import shared.geometry2d.Point2dInt
 import shared.geometry2d.Rectangle2dInt
 import shared.geometry2d.Vector2dInt
 import shared.product
-import shared.sanitize
 import shared.toIntegers
 
 data class Year2024Day14(
@@ -19,7 +18,7 @@ data class Year2024Day14(
 
     constructor(width: Int, height: Int, input: String) : this(
         Dimension2d(width, height),
-        input.sanitize().lines()
+        input.lines()
             .map { it.toIntegers() }
             .map { Robot(Point2dInt(it[0], it[1]), Vector2dInt(it[2], it[3])) })
 

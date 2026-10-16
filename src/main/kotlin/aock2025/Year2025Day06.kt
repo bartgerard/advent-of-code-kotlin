@@ -2,14 +2,13 @@ package aock2025
 
 import shared.makeSameLength
 import shared.product
-import shared.sanitize
 import shared.splitByVerticalDelimiter
 
 data class Year2025Day06(
     private val problems: List<Problem>
 ) {
     constructor(input: String) : this(
-        input.sanitize()
+        input
             .lines()
             .makeSameLength()
             .splitByVerticalDelimiter(' ')
