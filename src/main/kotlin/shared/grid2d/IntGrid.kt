@@ -1,5 +1,6 @@
 package shared.grid2d
 
+import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.sanitize
 
@@ -14,6 +15,11 @@ data class IntGrid(
     )
 
     override fun grid(): List<List<Int>> = grid
+
+    // computed once: contains() calls dimension() for every lookup
+    private val dimension = Dimension2d(grid.firstOrNull()?.size ?: 0, grid.size)
+
+    override fun dimension(): Dimension2d = dimension
 
     override fun set(point: Point2dInt, value: Int) {
         grid[point.y][point.x] = value

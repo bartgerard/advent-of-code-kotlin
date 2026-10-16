@@ -1,5 +1,6 @@
 package shared.grid2d
 
+import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.sanitize
 import shared.toIntegers
@@ -12,6 +13,7 @@ data class BingoGrid(
         .toMutableList()))
 
     override fun grid(): List<List<Int>> = grid.grid()
+    override fun dimension(): Dimension2d = grid.dimension()
 
     fun mark(number: Int): Point2dInt? {
         val point = grid.findAll(number).firstOrNull()

@@ -1,6 +1,7 @@
 package shared.grid2d
 
 import shared.Predicate
+import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
 
@@ -9,6 +10,7 @@ data class OffsetCharGrid(
     val offset: Vector2dInt
 ) : MutableGrid<Char> {
     override fun grid(): List<List<Char>> = grid.grid()
+    override fun dimension(): Dimension2d = grid.dimension()
 
     override fun contains(point: Point2dInt): Boolean = grid.contains(point - offset)
     override fun at(row: Int, column: Int): Char = grid.at(row - offset.y, column - offset.x)

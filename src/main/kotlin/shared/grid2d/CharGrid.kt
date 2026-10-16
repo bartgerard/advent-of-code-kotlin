@@ -19,6 +19,11 @@ data class CharGrid(
 
     override fun grid(): List<List<Char>> = grid
 
+    // computed once: contains() calls dimension() for every lookup
+    private val dimension = Dimension2d(grid.firstOrNull()?.size ?: 0, grid.size)
+
+    override fun dimension(): Dimension2d = dimension
+
     override fun set(point: Point2dInt, value: Char) {
         grid[point.y][point.x] = value
     }

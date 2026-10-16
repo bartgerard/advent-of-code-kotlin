@@ -74,32 +74,32 @@ data class Point2dInt(
     fun allDirectAndIndirectNeighbours(
         directions: List<Vector2dInt> = Vector2dInt.ORTHOGONAL_ADJACENT,
         predicate: (Point2dInt) -> Boolean
-    ): List<Point2dInt> {
-        val nextPoints = mutableListOf(this)
-        val visited = mutableListOf<Point2dInt>()
+    ): List<Point2dInt> = allDirectAndIndirectNeighbours(directions) { _, next -> predicate(next) }
 
-        while (nextPoints.isNotEmpty()) {
-            val nextPoint = nextPoints.removeFirst()
-            visited += nextPoint
-            nextPoints += directions.map { nextPoint + it }
-                .filter { !visited.contains(it) && !nextPoints.contains(it) && predicate(it) }
-        }
-
-        return visited
-    }
-
+    /**
+     * Breadth-first flood fill from this point; [predicate] decides whether a step from the current point to a
+     * neighbouring, not yet seen point is allowed. Returns the reached points in visiting order, starting with this.
+     */
     fun allDirectAndIndirectNeighbours(
         directions: List<Vector2dInt> = Vector2dInt.ORTHOGONAL_ADJACENT,
         predicate: (Point2dInt, Point2dInt) -> Boolean
     ): List<Point2dInt> {
-        val nextPoints = mutableListOf(this)
+        val nextPoints = ArrayDeque(listOf(this))
+        val seen = hashSetOf(this)
         val visited = mutableListOf<Point2dInt>()
 
         while (nextPoints.isNotEmpty()) {
-            val nextPoint = nextPoints.removeFirst()
-            visited += nextPoint
-            nextPoints += directions.map { nextPoint + it }
-                .filter { !visited.contains(it) && !nextPoints.contains(it) && predicate(nextPoint, it) }
+            val current = nextPoints.removeFirst()
+            visited += current
+
+            for (direction in directions) {
+                val next = current + direction
+
+                if (next !in seen && predicate(current, next)) {
+                    seen += next
+                    nextPoints += next
+                }
+            }
         }
 
         return visited

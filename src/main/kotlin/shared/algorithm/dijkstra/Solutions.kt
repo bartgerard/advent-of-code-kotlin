@@ -9,13 +9,15 @@ data class Solutions<E>(
 
     fun vertices(): Set<E> {
         val result = mutableSetOf<E>()
-        val remaining = mutableListOf(destination ?: return result)
+        val remaining = ArrayDeque(listOf(destination ?: return result))
 
         while (remaining.isNotEmpty()) {
             val vertex = remaining.removeFirst()
-            result.add(vertex)
-            remaining += path.getValue(vertex).mapNotNull { it.source }
-                .filter { it !in result && it !in remaining }
+
+            if (result.add(vertex)) {
+                remaining += path.getValue(vertex).mapNotNull { it.source }
+                    .filter { it !in result }
+            }
         }
 
         return result

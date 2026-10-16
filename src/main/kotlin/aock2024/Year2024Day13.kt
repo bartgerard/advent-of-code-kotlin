@@ -43,7 +43,7 @@ data class Machine(
         }
     }
 
-    fun solveZ3() = Context().use { ctx ->
+    fun solveZ3(): Long = Context().use { ctx ->
         val solver = ctx.mkSolver()
 
         val a = ctx.mkIntConst("a")

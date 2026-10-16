@@ -7,21 +7,19 @@ data class Area2dInt(
 ) {
     companion object {
         fun areas(points: List<Point2dInt>): List<Area2dInt> {
-            val remaining = points.toMutableList()
-            val areas = mutableSetOf<List<Point2dInt>>()
+            val remaining = points.toMutableSet()
+            val areas = mutableListOf<Area2dInt>()
 
             while (remaining.isNotEmpty()) {
-                val region2 = remaining.first()
-                    .allDirectAndIndirectNeighbours(Vector2dInt.ORTHOGONAL_ADJACENT) {
-                        remaining.contains(it) && remaining.remove(
-                            it
-                        )
-                    }
-                remaining.removeAll(region2)
-                areas += region2
+                val region = remaining.first()
+                    .allDirectAndIndirectNeighbours(Vector2dInt.ORTHOGONAL_ADJACENT) { it in remaining }
+                    .toSet()
+
+                remaining -= region
+                areas += Area2dInt(region)
             }
 
-            return areas.map { Area2dInt(it.toSet()) }
+            return areas
         }
     }
 
