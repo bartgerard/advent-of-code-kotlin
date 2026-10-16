@@ -32,6 +32,19 @@ interface Grid<T> {
         .all { point -> contains(offset + point) && at(offset + point) == other.at(point) }
 }
 
+/**
+ * The neighbours of [point] that lie within the grid.
+ */
+@JvmOverloads
+fun <T> Grid<T>.neighbours(
+    point: Point2dInt,
+    directions: List<Vector2dInt> = Vector2dInt.ORTHOGONAL_ADJACENT,
+): List<Point2dInt> = point.neighbours(directions).filter { contains(it) }
+
+fun <T> Grid<T>.count(predicate: Predicate<T>): Int = grid().sumOf { row -> row.count(predicate) }
+
+fun <T> Grid<T>.sumOf(selector: (T) -> Int): Int = grid().sumOf { row -> row.sumOf(selector) }
+
 fun <T> Grid<T>.rowIndices(): IntRange = dimension().rowIndices()
 fun <T> Grid<T>.columnIndices(): IntRange = dimension().columnIndices()
 fun <T> Grid<T>.columns(): List<List<T>> = columnIndices().map { column -> rowIndices().map { row -> at(row, column) } }

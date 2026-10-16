@@ -233,6 +233,11 @@ class RangesSpecification extends Specification {
         // range2: |---|
         // result: |--------|
         [range(3..6), range(0..3)] || [range(0..6)]              | ""
+
+        // range1: |--|
+        // range2:     |--|
+        // result: |------|
+        [range(0..2), range(3..5)] || [range(0..5)]              | "adjacent"
     }
 
     def "merge one"() {

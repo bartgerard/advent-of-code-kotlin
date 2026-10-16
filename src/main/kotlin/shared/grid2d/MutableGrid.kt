@@ -12,6 +12,10 @@ fun <T> MutableGrid<T>.setInDirection(point: Point2dInt, direction: Vector2dInt,
     values.forEachIndexed { i, value -> set(point + direction * i, value) }
 }
 
+fun <T> MutableGrid<T>.update(rectangle: Rectangle2dInt, transform: (T) -> T) {
+    rectangle.points().forEach { set(it, transform(at(it))) }
+}
+
 fun <T> MutableGrid<T>.fill(rectangle: Rectangle2dInt, value: T) {
     rectangle.points().forEach { set(it, value) }
 }

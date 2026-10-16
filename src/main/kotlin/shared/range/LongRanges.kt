@@ -111,23 +111,24 @@ fun Collection<LongRange>.gaps(): List<LongRange> {
         .map { it.first.last + 1..<it.second.first }
 }
 
+/**
+ * Merges overlapping and adjacent ranges (e.g. 0..2 and 3..5 become 0..5), sorted by start.
+ */
 fun Collection<LongRange>.merge(): List<LongRange> {
-    val sortedIntersections = this.usedIntersections()
+    val merged = mutableListOf<LongRange>()
 
-    if (sortedIntersections.size <= 1) {
-        return sortedIntersections
+    for (range in filterNot { it.isEmpty() }.sortedBy { it.first }) {
+        val previous = merged.lastOrNull()
+
+        // range.first - 1 instead of previous.last + 1, so previous.last == Long.MAX_VALUE does not overflow
+        if (previous != null && range.first - 1 <= previous.last) {
+            merged[merged.lastIndex] = previous.first..maxOf(previous.last, range.last)
+        } else {
+            merged += range
+        }
     }
 
-    val nonConsecutiveIndices = (1..<sortedIntersections.size)
-        .filter { sortedIntersections[it - 1].last + 1 != sortedIntersections[it].first() }
-
-    val borderIndices = buildList {
-        add(0)
-        addAll(nonConsecutiveIndices)
-        add(sortedIntersections.size)
-    }
-
-    return borderIndices.zipWithNext { i, j -> sortedIntersections[i].first..sortedIntersections[j - 1].last }
+    return merged
 }
 
 fun MutableList<LongRange>.mergeOneInPlace(newRange: LongRange) {

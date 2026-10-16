@@ -1,7 +1,9 @@
 package shared.grid2d
 
+import kotlin.ranges.IntRange
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
+import shared.geometry2d.Rectangle2dInt
 import shared.spatial.Direction
 import spock.lang.Specification
 
@@ -114,6 +116,37 @@ class GridSpecification extends Specification {
         "...\n.#.\n..."          | "#"         | [1, 1]       || true           | ""
         "....\n.##.\n.##.\n...." | "##\n##"    | [1, 1]       || true           | ""
         "....\n.##.\n.##.\n...." | "##\n##"    | [2, 2]       || false          | ""
+    }
+
+    def "neighbours within the grid"() {
+        given:
+        final grid = new ArrayGrid(new Dimension2d(3, 3), '.')
+
+        when:
+        final result = GridKt.neighbours(grid, new Point2dInt(x, y))
+
+        then:
+        result == expectedResult.collect { new Point2dInt(it) }
+
+        where:
+        x | y || expectedResult                           | comment
+        1 | 1 || [[1, 0], [2, 1], [1, 2], [0, 1]]         | "center: all four"
+        0 | 0 || [[1, 0], [0, 1]]                         | "corner"
+        2 | 1 || [[2, 0], [2, 2], [1, 1]]                 | "edge"
+    }
+
+    def "update a rectangle"() {
+        given:
+        final grid = new ArrayGrid(new Dimension2d(3, 2), 0)
+
+        when:
+        MutableGridKt.update(grid, new Rectangle2dInt(new IntRange(1, 2), new IntRange(0, 1)), { it + 1 })
+        MutableGridKt.update(grid, new Rectangle2dInt(new IntRange(0, 1), new IntRange(0, 0)), { it + 1 })
+
+        then:
+        grid.grid() == [[1, 2, 1], [0, 1, 1]]
+        GridKt.count(grid, { it > 0 }) == 5
+        GridKt.sumOf(grid, { it }) == 6
     }
 
 }

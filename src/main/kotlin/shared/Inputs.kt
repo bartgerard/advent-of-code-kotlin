@@ -15,13 +15,18 @@ import kotlin.io.path.createParentDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.writeText
 
-fun readFile(year: Int, day: Int) = readFile(year, day, "input")
-
+// @JvmOverloads so Spock can call readFile(year, day) without the default filename
+@JvmOverloads
 fun readFile(year: Int, day: Int, filename: String = "input") = readFile("$year/day$day/$filename.txt")
 
+/**
+ * Reads a resource, with Windows line endings removed and trailing whitespace trimmed.
+ */
 fun readFile(filename: String = "input"): String {
-    val resource = Thread.currentThread().contextClassLoader.getResource(filename)
-    return resource!!.readText(defaultCharset()).trimEnd()
+    val resource = checkNotNull(Thread.currentThread().contextClassLoader.getResource(filename)) {
+        "resource $filename not found"
+    }
+    return resource.readText(defaultCharset()).sanitize().trimEnd()
 }
 
 /**

@@ -1,8 +1,11 @@
 package aock2015
 
 import shared.geometry2d.Dimension2d
-import shared.grid2d.IntensityGrid
-import shared.grid2d.ToggleGrid
+import shared.grid2d.ArrayGrid
+import shared.grid2d.MutableGrid
+import shared.grid2d.count
+import shared.grid2d.sumOf
+import shared.grid2d.update
 import shared.sanitize
 import shared.toRectangle
 import kotlin.math.max
@@ -16,37 +19,37 @@ data class Year2015Day06(
 
     constructor(input: String) : this(input.sanitize().lines())
 
-    fun partOne() = ToggleGrid(DIMENSION)
-        .also { grid -> instructions.forEach { execute(grid, it) } }
-        .count()
+    fun partOne() = ArrayGrid(DIMENSION, false)
+        .also { grid -> instructions.forEach { switch(grid, it) } }
+        .count { it }
 
-    fun partTwo() = IntensityGrid(DIMENSION)
-        .also { grid -> instructions.forEach { execute(grid, it) } }
-        .intensity()
+    fun partTwo() = ArrayGrid(DIMENSION, 0)
+        .also { grid -> instructions.forEach { adjustBrightness(grid, it) } }
+        .sumOf { it } // intensity
 
-    private fun execute(grid: ToggleGrid, instruction: String) {
+    private fun switch(grid: MutableGrid<Boolean>, instruction: String) {
         val rectangle = instruction.toRectangle()
 
         if (instruction.startsWith("turn on")) {
-            grid.execute(rectangle) { true }
+            grid.update(rectangle) { true }
         } else if (instruction.startsWith("turn off")) {
-            grid.execute(rectangle) { false }
+            grid.update(rectangle) { false }
         } else if (instruction.startsWith("toggle")) {
-            grid.execute(rectangle, ::toggle)
+            grid.update(rectangle, ::toggle)
         }
     }
 
     private fun toggle(previous: Boolean) = !previous
 
-    private fun execute(grid: IntensityGrid, instruction: String) {
+    private fun adjustBrightness(grid: MutableGrid<Int>, instruction: String) {
         val rectangle = instruction.toRectangle()
 
         if (instruction.startsWith("turn on")) {
-            grid.execute(rectangle) { increase(it, 1) }
+            grid.update(rectangle) { increase(it, 1) }
         } else if (instruction.startsWith("turn off")) {
-            grid.execute(rectangle, ::decrease)
+            grid.update(rectangle, ::decrease)
         } else if (instruction.startsWith("toggle")) {
-            grid.execute(rectangle) { increase(it, 2) }
+            grid.update(rectangle) { increase(it, 2) }
         }
     }
 
