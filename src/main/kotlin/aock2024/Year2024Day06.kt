@@ -100,7 +100,7 @@ data class Year2024Day06(
     fun partTwo() = findPath(grid, guard, Direction.NORTH).asSequence()
         .distinct()
         .map {
-            val newGrid = grid.copy()
+            val newGrid = grid.deepCopy()
             newGrid.set(it, OBSTACLE)
             newGrid
         }

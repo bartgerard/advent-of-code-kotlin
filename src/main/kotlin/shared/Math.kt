@@ -2,9 +2,7 @@ package shared
 
 import shared.range.length
 import shared.range.toLongRange
-import java.util.Collections.unmodifiableMap
 import kotlin.math.absoluteValue
-import kotlin.math.pow
 
 /**
  * Throws an [ArithmeticException] when the result does not fit in a Long (n > 20).
@@ -49,7 +47,7 @@ fun primeFactors(value: Long): Map<Long, Int> {
         powerByPrimeFactor[absNumber] = (powerByPrimeFactor[absNumber] ?: 0) + 1
     }
 
-    return unmodifiableMap(powerByPrimeFactor)
+    return powerByPrimeFactor
 }
 
 // least common multiple

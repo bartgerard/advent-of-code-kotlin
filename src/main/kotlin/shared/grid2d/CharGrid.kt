@@ -15,7 +15,7 @@ data class CharGrid(
 
     constructor(input: String) : this(input.sanitize().lines().map { it.toMutableList() }.toMutableList())
 
-    fun copy() = CharGrid(grid.map { it.toMutableList() }.toMutableList())
+    fun deepCopy() = CharGrid(grid.map { it.toMutableList() }.toMutableList())
 
     override fun grid(): List<List<Char>> = grid
 

@@ -21,7 +21,7 @@ data class Year2025Quest14(
     fun partThree() = 0L
 
     private fun run(times: Int): Long {
-        var current = grid.copy()
+        var current = grid.deepCopy()
         var total = 0L
         repeat(times) {
             current = step(current)
@@ -31,7 +31,7 @@ data class Year2025Quest14(
     }
 
     private fun step(grid: CharGrid): CharGrid {
-        val next = grid.copy()
+        val next = grid.deepCopy()
         grid.points().forEach { point ->
             val activeNeighbors = point.neighbours(Vector2dInt.DIAGONAL_ADJACENT)
                 .filter { grid.contains(it) && isActive(grid, it) }

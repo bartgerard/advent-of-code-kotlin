@@ -3,7 +3,7 @@ package aock2024
 import shared.groupByIndexRemainder
 import shared.range.length
 import shared.range.merge
-import shared.range.mergeOne
+import shared.range.mergeOneInPlace
 import shared.sanitize
 import shared.sum
 import kotlin.math.min
@@ -82,11 +82,11 @@ data class Disk(
         }
 
         formattedFiles += File(file.fileId, selectedSpace.first..<(selectedSpace.first + min))
-        freeSpaces.mergeOne((file.range.last - min + 1)..file.range.last)
+        freeSpaces.mergeOneInPlace((file.range.last - min + 1)..file.range.last)
     }
 
     fun compact(shouldFit: Boolean) {
-        while (!files.isEmpty()) {
+        while (files.isNotEmpty()) {
             moveLastFile(shouldFit)
         }
     }

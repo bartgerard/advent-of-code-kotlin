@@ -19,7 +19,7 @@ data class IntGrid(
         grid[point.y][point.x] = value
     }
 
-    operator fun plus(increment: Int) = points().forEach { point ->
+    operator fun plusAssign(increment: Int) = points().forEach { point ->
         grid[point.y][point.x] += increment
     }
 

@@ -18,7 +18,7 @@ data class Year2021Day11(
         .first { grid.findAll { it > 0 }.isEmpty() }
 
     fun step(): Set<Point2dInt> {
-        grid + 1
+        grid += 1
         val flashed = mutableSetOf<Point2dInt>()
         val flashes = grid.findAll { it > 9 }.toMutableList()
 

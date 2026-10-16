@@ -130,9 +130,9 @@ fun Collection<LongRange>.merge(): List<LongRange> {
     return borderIndices.zipWithNext { i, j -> sortedIntersections[i].first..sortedIntersections[j - 1].last }
 }
 
-fun MutableList<LongRange>.mergeOne(newRange: LongRange) {
+fun MutableList<LongRange>.mergeOneInPlace(newRange: LongRange) {
     val overlappingRanges = buildList {
-        addAll(this@mergeOne.filter { it.overlaps(newRange) })
+        addAll(this@mergeOneInPlace.filter { it.overlaps(newRange) })
         add(newRange)
     }
 
