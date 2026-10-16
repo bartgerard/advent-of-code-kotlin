@@ -1,7 +1,5 @@
 package shared
 
-import java.util.Objects.isNull
-
 fun <T> union(sets: Collection<Set<T>>): Set<T> = sets.flatten().fold(emptySet()) { acc, set -> acc + set }
 
 fun <T> union(lists: List<List<T>>): List<T> = lists.flatten().fold(emptyList()) { acc, list -> acc + list }
@@ -40,7 +38,7 @@ fun List<Collection<CharSequence>>.generate(): List<String> = fold(listOf("")) {
     acc.flatMap { previous -> options.map { previous + it } }
 }
 
-fun <T> Iterable<T>.combinations() = asSequence().flatMap { i -> map { j -> Pair(i, j) } }
+fun <T> Iterable<T>.cartesianProduct() = asSequence().flatMap { i -> map { j -> Pair(i, j) } }
 
 fun <T> Iterable<T>.distinctPairs() = sequence {
     val list = this@distinctPairs.toList()
@@ -71,37 +69,16 @@ fun List<String>.allShortest() = minOf { it.length }
 
 infix fun <T> Iterable<T>.difference(other: Iterable<T>) = (this union other) - (this intersect other)
 
-fun <T> Iterable<T>.firstRepeated(): T? {
-    val seen = mutableSetOf<T>()
-
-    for (element in this) {
-        if (!seen.add(element)) {
-            return element
-        }
-    }
-
-    return null
-}
-
-fun <T> Sequence<T>.firstRepeated(): T? {
-    val seen = mutableSetOf<T>()
-
-    for (element in this) {
-        if (!seen.add(element)) {
-            return element
-        }
-    }
-
-    return null
-}
-
-fun <T> Iterable<T>.firstRepeated(frequency: Int): T? {
+/**
+ * The first element that has been seen [frequency] times.
+ */
+fun <T> Sequence<T>.firstRepeated(frequency: Int = 2): T? {
     val seen = mutableMapOf<T, Int>()
 
     for (element in this) {
-        seen[element] = (seen[element] ?: 0) + 1
+        val count = seen.merge(element, 1, Int::plus)
 
-        if (seen[element] == frequency) {
+        if (count == frequency) {
             return element
         }
     }
@@ -109,19 +86,7 @@ fun <T> Iterable<T>.firstRepeated(frequency: Int): T? {
     return null
 }
 
-fun <T> Sequence<T>.firstRepeated(frequency: Int): T? {
-    val seen = mutableMapOf<T, Int>()
-
-    for (element in this) {
-        seen[element] = (seen[element] ?: 0) + 1
-
-        if (seen[element] == frequency) {
-            return element
-        }
-    }
-
-    return null
-}
+fun <T> Iterable<T>.firstRepeated(frequency: Int = 2): T? = asSequence().firstRepeated(frequency)
 
 fun <T> Set<T>.permutations(): Sequence<List<T>> = this.toList().permutations()
 
@@ -158,7 +123,7 @@ fun <T, K> Iterable<T>.takeWhileIncreasingBy(
     for (element in this) {
         val value = selector(element)
 
-        if (isNull(max) || comparator.compare(value, max) > 0) {
+        if (max == null || comparator.compare(value, max) > 0) {
             result += element
             max = value
         } else {
@@ -186,7 +151,7 @@ fun <T, K> Iterable<T>.takeOnlyIncreasingBy(
     for (element in this) {
         val value = selector(element)
 
-        if (isNull(max) || comparator.compare(value, max) > 0) {
+        if (max == null || comparator.compare(value, max) > 0) {
             result += element
             max = value
         }

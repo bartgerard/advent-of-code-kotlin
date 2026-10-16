@@ -97,6 +97,6 @@ fun sum(range: LongRange): Long = if (range.isEmpty()) 0L else (range.first + ra
 /**
  * Identical to ceil(a / b.toDouble()).toLong(), but without the need to switch to doubles.
  */
-fun ceilDiv(a: Long, b: Long) = (a + b - 1) / b
+//fun ceilDiv(a: Long, b: Long) = (a + b - 1) / b
 
-fun Int.floorMod(divisor: Int): Int = Math.floorMod(this, divisor)
+//fun Int.floorMod(divisor: Int): Int = Math.floorMod(this, divisor)

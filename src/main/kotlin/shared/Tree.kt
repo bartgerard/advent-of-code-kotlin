@@ -27,7 +27,7 @@ data class Leaf<N, L>(
     override fun nodes() = emptySequence<Node<N, L>>()
 }
 
-data class TreeNode<T>(
+class TreeNode<T>(
     val value: T,
     var parent: TreeNode<T>? = null,
 ) {
@@ -45,9 +45,7 @@ data class TreeNode<T>(
         }
     }
 
-    fun depth(): Long = if (parent == null) 0L else parent!!.depth() + 1
+    fun depth(): Long = parent?.let { it.depth() + 1 } ?: 0L
 
-    fun pathToRoot(): List<T> {
-        return if (parent == null) listOf(value) else parent!!.pathToRoot() + value
-    }
+    fun pathToRoot(): List<T> = parent?.let { it.pathToRoot() + value } ?: listOf(value)
 }

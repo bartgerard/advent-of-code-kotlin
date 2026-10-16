@@ -18,7 +18,7 @@ data class ContractableGraph(
     private fun contract(edge: Edge<String>) {
         val (v1, v2) = edge
 
-        vertices[v1]!!.vertices.addAll(vertices[v2]!!.vertices)
+        vertices.getValue(v1).vertices.addAll(vertices.getValue(v2).vertices)
         vertices -= v2
 
         val impactedEdges = edges.filter { it.contains(v2) }

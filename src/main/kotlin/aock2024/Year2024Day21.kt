@@ -1,7 +1,7 @@
 package aock2024
 
 import shared.allShortest
-import shared.combinations
+import shared.cartesianProduct
 import shared.generate
 import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
@@ -63,7 +63,7 @@ enum class Keypad(
 
         val SEQUENCES = DIRECTIONAL.layout.values()
             .filter { it != ' ' }
-            .combinations()
+            .cartesianProduct()
             .associateWith { (a, b) -> DIRECTIONAL.allPossibleInstructionsBetween(a, b) }
 
         val LENGTHS = SEQUENCES.entries
@@ -85,15 +85,15 @@ enum class Keypad(
             .allShortest()
 
     fun allPossibleDirectionalKeypadInstructionsFor(code: String) =
-        "A$code".zipWithNext { key1, key2 -> SEQUENCES[key1 to key2]!! }
+        "A$code".zipWithNext { key1, key2 -> SEQUENCES.getValue(key1 to key2) }
             .generate()
             .allShortest()
 
     fun lengthOfShortestSequence(key1: Char, key2: Char, depth: Int): Long = CACHE.getOrPut((key1 to key2) to depth) {
         if (depth == 1) {
-            LENGTHS[key1 to key2]!!
+            LENGTHS.getValue(key1 to key2)
         } else {
-            SEQUENCES[key1 to key2]!!.minOf { sequence ->
+            SEQUENCES.getValue(key1 to key2).minOf { sequence ->
                 "A${sequence}".zipWithNext { a, b -> lengthOfShortestSequence(a, b, depth - 1) }.sum()
             }
         }

@@ -71,7 +71,7 @@ data class Factory(
         val equations = joltageRequirements.requirements.mapIndexed { i, requirement ->
             val coefficients: Array<IntExpr> = buttons.withIndex()
                 .filter { (_, button) -> button.toggles.contains(i) }
-                .map { (index, _) -> variables["x$index"]!! }
+                .map { (index, _) -> variables.getValue("x$index") }
                 .toTypedArray()
 
             ctx.mkEq(

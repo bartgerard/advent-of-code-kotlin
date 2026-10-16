@@ -178,7 +178,7 @@ data class Year2024Day24(
                 if (registers.keys.containsAll(gate.wires)) {
                     remainingGates.remove(out)
 
-                    val result = gate.calculate(gate.wires.map { registers[it]!! })
+                    val result = gate.calculate(gate.wires.map { registers.getValue(it) })
                     registers[out] = result
                 }
             }
@@ -235,8 +235,8 @@ data class Bookkeeper(
         operation: Operation,
         label: String
     ) {
-        val mappedWire1 = swapIfNeeded(mapping[wire1]!!)
-        val mappedWire2 = swapIfNeeded(mapping[wire2]!!)
+        val mappedWire1 = swapIfNeeded(mapping.getValue(wire1))
+        val mappedWire2 = swapIfNeeded(mapping.getValue(wire2))
 
         val wires = setOf(mappedWire1, mappedWire2)
         val gate = Gate(wires, operation)

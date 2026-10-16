@@ -1,6 +1,5 @@
 package aock2019
 
-import shared.ceilDiv
 import shared.sanitize
 import kotlin.math.max
 
@@ -44,7 +43,7 @@ data class Year2019Day14(
             val reaction = unusedReactions.first { it.output.chemical == requiredChemical }
                 .also { unusedReactions.remove(it) }
 
-            val batches = ceilDiv(requiredQuantity, reaction.output.quantity)
+            val batches = Math.ceilDiv(requiredQuantity, reaction.output.quantity)
 
             reaction.inputs.forEach { (quantity, chemical) ->
                 remaining[chemical] = remaining.getOrDefault(chemical, 0L) + quantity * batches

@@ -9,7 +9,6 @@ import shared.indicesOf
 import shared.productOf
 import shared.sanitize
 import shared.splitByEmptyLine
-import java.util.*
 
 data class Year2022Day13(
     private val packetPairs: List<List<PacketData>>
@@ -58,13 +57,13 @@ interface PacketData {
 data class ListItem(
     val items: List<PacketData>
 ) : PacketData {
-    override fun toString(): String = Objects.toString(items)
+    override fun toString(): String = items.toString()
 }
 
 data class IntItem(
     val item: Int
 ) : PacketData {
-    override fun toString(): String = Objects.toString(item)
+    override fun toString(): String = item.toString()
     fun toListItem() = ListItem(listOf(this))
 }
 

@@ -7,31 +7,29 @@ import kotlin.math.sign
 import kotlin.math.sqrt
 
 data class Vector2dInt(
-    override val x: Int,
-    override val y: Int
-) : Vector2d<Int> {
+    val x: Int,
+    val y: Int
+) {
     companion object {
         val ZERO = Vector2dInt(0, 0)
 
-        ///            x-axis
-        ///        O------>
-        ///        |
-        ///        |
-        /// y-axis v
-        val NORTH_WEST = Vector2dInt(-1, -1)
-        val NORTH = Vector2dInt(0, -1)
-        val NORTH_EAST = Vector2dInt(1, -1)
-        val EAST = Vector2dInt(1, 0)
-        val SOUTH_EAST = Vector2dInt(1, 1)
-        val SOUTH = Vector2dInt(0, 1)
-        val SOUTH_WEST = Vector2dInt(-1, 1)
-        val WEST = Vector2dInt(-1, 0)
+        // indexed by Direction.ordinal, so the vectors are defined once, by Direction
+        private val BY_DIRECTION = Direction.entries.map { Vector2dInt(it.dx, it.dy) }
 
-        val HORIZONTAL_ADJACENT = listOf(WEST, EAST)
-        val VERTICAL_ADJACENT = listOf(NORTH, SOUTH)
+        val NORTH_WEST = forDirection(Direction.NORTH_WEST)
+        val NORTH = forDirection(Direction.NORTH)
+        val NORTH_EAST = forDirection(Direction.NORTH_EAST)
+        val EAST = forDirection(Direction.EAST)
+        val SOUTH_EAST = forDirection(Direction.SOUTH_EAST)
+        val SOUTH = forDirection(Direction.SOUTH)
+        val SOUTH_WEST = forDirection(Direction.SOUTH_WEST)
+        val WEST = forDirection(Direction.WEST)
 
-        val ORTHOGONAL_ADJACENT = listOf(NORTH, EAST, SOUTH, WEST)
-        val DIAGONAL_ADJACENT = listOf(NORTH_EAST, SOUTH_EAST, SOUTH_WEST, NORTH_WEST)
+        val HORIZONTAL_ADJACENT = Direction.HORIZONTAL.map(::forDirection)
+        val VERTICAL_ADJACENT = Direction.VERTICAL.map(::forDirection)
+
+        val ORTHOGONAL_ADJACENT = Direction.ORTHOGONAL.map(::forDirection)
+        val DIAGONAL_ADJACENT = Direction.DIAGONAL.map(::forDirection)
 
         val SURROUNDING = ORTHOGONAL_ADJACENT + DIAGONAL_ADJACENT
 
@@ -42,21 +40,12 @@ data class Vector2dInt(
             Vector2dInt(-1, 2), Vector2dInt(-2, 1)    // SW combinations
         )
 
-        fun forDirection(direction: Direction): Vector2dInt = when (direction) {
-            Direction.NORTH_WEST -> NORTH_WEST
-            Direction.NORTH -> NORTH
-            Direction.NORTH_EAST -> NORTH_EAST
-            Direction.EAST -> EAST
-            Direction.SOUTH_EAST -> SOUTH_EAST
-            Direction.SOUTH -> SOUTH
-            Direction.SOUTH_WEST -> SOUTH_WEST
-            Direction.WEST -> WEST
-        }
+        fun forDirection(direction: Direction): Vector2dInt = BY_DIRECTION[direction.ordinal]
     }
 
     constructor(coordinates: List<Int>) : this(coordinates[0], coordinates[1])
 
-    override operator fun times(scalar: Int) = Vector2dInt(x * scalar, y * scalar)
+    operator fun times(scalar: Int) = Vector2dInt(x * scalar, y * scalar)
 
     fun orthogonal() = buildSet {
         if (x != 0) add(Vector2dInt(x, 0))
@@ -97,10 +86,10 @@ data class Vector2dInt(
         }
     }
 
-    override fun length() = sqrt((this.x * this.x + this.y * this.y).toDouble())
+    fun length() = sqrt((this.x * this.x + this.y * this.y).toDouble())
 
-    override fun dot(v: Vector2d<Int>) = x * v.x + y * v.y
-    override fun cross(v: Vector2d<Int>) = x * v.y - y * v.x // fictional z
+    fun dot(v: Vector2dInt) = x * v.x + y * v.y
+    fun cross(v: Vector2dInt) = x * v.y - y * v.x // fictional z
 
     fun angleTo(v: Vector2dInt): Angle {
         val lengths = this.length() * v.length()
@@ -114,7 +103,7 @@ data class Vector2dInt(
         return Angle(acos(cosTheta))
     }
 
-    fun signedAnleTo(v: Vector2d<Int>): Angle {
+    fun signedAnleTo(v: Vector2dInt): Angle {
         val lengths = this.length() * v.length()
 
         if (lengths == 0.0) {

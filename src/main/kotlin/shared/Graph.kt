@@ -1,6 +1,6 @@
 package shared
 
-data class Graph<T>(
+class Graph<T>(
     val nodes: MutableMap<T, MutableSet<T>> = mutableMapOf()
 ) {
     constructor(edges: List<Pair<T, T>>) : this() {

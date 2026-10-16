@@ -38,7 +38,7 @@ data class Year2019Day10(
 
         (0..maxAsteroidsForAngle).forEach { layer ->
             angles.forEach { angle ->
-                val asteroids = asteroidsByAngle[angle]!!
+                val asteroids = asteroidsByAngle.getValue(angle)
 
                 if (layer < asteroids.size) {
                     yield(asteroids[layer])

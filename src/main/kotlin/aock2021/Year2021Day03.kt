@@ -49,7 +49,7 @@ data class Year2021Day03(
                 }
             }
 
-            return select(groups[selected]!!, index + 1, comparator)
+            return select(groups.getValue(selected), index + 1, comparator)
         }
     }
 }

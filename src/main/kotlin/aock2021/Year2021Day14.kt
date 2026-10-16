@@ -49,7 +49,7 @@ data class Year2021Day14(
         return generateSequence(polymerSeed) { polymer ->
             polymer.entries
                 .flatMap { (pair, count) ->
-                    insertionRules[pair]!!.map { newPair -> newPair to count }
+                    insertionRules.getValue(pair).map { newPair -> newPair to count }
                 }
                 .groupingBy { it.first }
                 .fold(0L) { acc, entry -> acc + entry.second }

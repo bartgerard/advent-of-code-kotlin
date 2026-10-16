@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.long
-import shared.combinations
+import shared.cartesianProduct
 import shared.sanitize
 
 data class Year2021Day18(
@@ -18,7 +18,7 @@ data class Year2021Day18(
         .magnitude()
 
     fun partTwo() = input.toSet()
-        .combinations()
+        .cartesianProduct()
         .maxOf { (a, b) -> (a + b).magnitude() }
 }
 

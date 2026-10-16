@@ -60,7 +60,7 @@ data class Year2025Quest09(
         childSequence: List<Char>
     ): Int = parentSequence.zip(childSequence).count { (symbol1, symbol2) -> symbol1 == symbol2 }
 
-    private fun sequenceFor(id: Int): List<Char> = input[id]!!
+    private fun sequenceFor(id: Int): List<Char> = input.getValue(id)
 
     private fun familyTree(): Map<Int, Set<Int>> = input.entries.distinctPairs()
         .flatMap { (parent1, parent2) ->

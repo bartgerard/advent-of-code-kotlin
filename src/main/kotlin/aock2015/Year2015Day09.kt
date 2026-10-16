@@ -42,7 +42,7 @@ data class Destinations(
     } else {
         cities.map { nextCity -> previousCity to nextCity }
             .filter { distances.contains(it) }
-            .minOf { distances[it]!! + findShortestRoute(it.second, cities - it.second) }
+            .minOf { distances.getValue(it) + findShortestRoute(it.second, cities - it.second) }
     }
 
     fun findLongestRoute(cities: List<String>) = cities.maxOf { findLongestRoute(it, cities - it) }
@@ -52,7 +52,7 @@ data class Destinations(
     } else {
         cities.map { nextCity -> previousCity to nextCity }
             .filter { distances.contains(it) }
-            .maxOf { distances[it]!! + findLongestRoute(it.second, cities - it.second) }
+            .maxOf { distances.getValue(it) + findLongestRoute(it.second, cities - it.second) }
     }
 
 }

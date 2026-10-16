@@ -17,13 +17,13 @@ data class Year2019Day06(
 
     fun partOne() = nodes.values.sumOf { it.depth() }
     fun partTwo(): Long {
-        val you = nodes["YOU"]!!
-        val san = nodes["SAN"]!!
+        val you = nodes.getValue("YOU")
+        val san = nodes.getValue("SAN")
 
         val pathToYou = you.pathToRoot()
         val pathToSan = san.pathToRoot()
 
-        val intersection = pathToYou.intersect(pathToSan)
+        val intersection = pathToYou.intersect(pathToSan.toSet())
 
         return pathToYou.size + pathToSan.size - intersection.size * 2L - 2
     }

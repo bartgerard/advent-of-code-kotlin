@@ -19,7 +19,7 @@ data class Year2024Day11(
 
             val key = stone to blinks
             if (MEMORY.containsKey(key)) {
-                return MEMORY[key]!!
+                return MEMORY.getValue(key)
             }
 
             val count = blink(stone).sumOf { expand(it, blinks - 1) }

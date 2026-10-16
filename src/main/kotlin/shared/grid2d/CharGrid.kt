@@ -2,7 +2,7 @@ package shared.grid2d
 
 import shared.geometry2d.Dimension2d
 import shared.geometry2d.Point2dInt
-import shared.geometry2d.Vector2d
+import shared.geometry2d.Vector2dInt
 import shared.sanitize
 
 data class CharGrid(
@@ -28,7 +28,7 @@ data class CharGrid(
         .filter { !blacklist.contains(it.first) }
         .groupBy({ it.first }, { it.second })
 
-    fun countOccurrences(word: String, directions: Collection<Vector2d<Int>>) = findAll(word[0]).sumOf { point ->
+    fun countOccurrences(word: String, directions: Collection<Vector2dInt>) = findAll(word[0]).sumOf { point ->
         directions.count { vector ->
             word.indices.map { index -> point + vector * index to word[index] }
                 .all { (point, character) -> contains(point) && character == at(point) }

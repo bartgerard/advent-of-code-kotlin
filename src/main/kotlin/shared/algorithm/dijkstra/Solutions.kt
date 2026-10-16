@@ -14,7 +14,7 @@ data class Solutions<E>(
         while (remaining.isNotEmpty()) {
             val vertex = remaining.removeFirst()
             result.add(vertex)
-            remaining += path[vertex]!!.mapNotNull { it.source }
+            remaining += path.getValue(vertex).mapNotNull { it.source }
                 .filter { it !in result && it !in remaining }
         }
 

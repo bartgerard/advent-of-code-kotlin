@@ -41,6 +41,6 @@ data class Year2020Day04(
     fun partTwo() = input.count {
         it.keys.containsAll(FIELDS.keys)
                 && it.filter { (key, _) -> FIELDS.containsKey(key) }
-            .all { (key, value) -> FIELDS[key]!!.invoke(value) }
+            .all { (key, value) -> FIELDS.getValue(key).invoke(value) }
     }
 }

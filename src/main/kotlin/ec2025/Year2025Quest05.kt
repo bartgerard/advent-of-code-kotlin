@@ -3,7 +3,6 @@ package ec2025
 import shared.minMaxByOrNull
 import shared.sanitize
 import shared.toLongs
-import java.util.Objects.isNull
 
 data class Year2025Quest05(
     private val input: Map<Long, Fishbone>
@@ -87,12 +86,12 @@ data class Segment(
     constructor(middle: Long) : this(null, middle, null)
 
     fun add(value: Long): Boolean = when {
-        value < middle && isNull(left) -> {
+        value < middle && left == null -> {
             left = value
             true
         }
 
-        value > middle && isNull(right) -> {
+        value > middle && right == null -> {
             right = value
             true
         }

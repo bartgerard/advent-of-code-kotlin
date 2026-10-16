@@ -22,8 +22,6 @@
         <maven.compiler.target>25</maven.compiler.target>
 
         <!-- utilities -->
-        <commons-collections4.version>4.5.0</commons-collections4.version>
-        <commons-beanutils.version>1.11.0</commons-beanutils.version>
         <commons-io.version>2.22.0</commons-io.version>
 
         <!-- math -->
@@ -53,29 +51,11 @@
 
             <!-- utilities -->
 
-            <!-- apache commons-collections -->
-            <dependency>
-                <groupId>org.apache.commons</groupId>
-                <artifactId>commons-collections4</artifactId>
-                <version>${commons-collections4.version}</version>
-            </dependency>
-            <!-- apache commons-beanutils -->
-            <dependency>
-                <groupId>commons-beanutils</groupId>
-                <artifactId>commons-beanutils</artifactId>
-                <version>${commons-beanutils.version}</version>
-            </dependency>
-            <!-- apache commons-beanutils -->
+            <!-- apache commons-io -->
             <dependency>
                 <groupId>commons-io</groupId>
                 <artifactId>commons-io</artifactId>
                 <version>${commons-io.version}</version>
-            </dependency>
-            <!-- apache poi -->
-            <dependency>
-                <groupId>org.apache.poi</groupId>
-                <artifactId>poi-ooxml</artifactId>
-                <version>${apache-poi.version}</version>
             </dependency>
 
             <!-- math -->

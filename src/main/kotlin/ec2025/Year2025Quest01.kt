@@ -1,6 +1,5 @@
 package ec2025
 
-import shared.floorMod
 import shared.geometry2d.Vector2dInt
 import shared.sanitize
 import shared.spatial.Direction
@@ -31,7 +30,7 @@ data class Year2025Quest01(
     fun partThree(): String {
         val names = names.toMutableList()
         instructions.forEach { (x, _) ->
-            val index = x.floorMod(names.size)
+            val index = x.mod(names.size)
             val name = names[index]
             names[index] = names[0]
             names[0] = name

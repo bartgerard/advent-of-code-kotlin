@@ -77,5 +77,5 @@ data class LineSegment2dInt(
 
     private fun isOnSegment(p: Point2dInt): Boolean = cross(p2 - p1, p - p1) == 0L && contains(p)
 
-    private fun cross(v1: Vector2d<Int>, v2: Vector2d<Int>): Long = v1.x.toLong() * v2.y - v1.y.toLong() * v2.x
+    private fun cross(v1: Vector2dInt, v2: Vector2dInt): Long = v1.x.toLong() * v2.y - v1.y.toLong() * v2.x
 }

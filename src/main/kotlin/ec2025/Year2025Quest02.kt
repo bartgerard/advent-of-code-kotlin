@@ -35,18 +35,17 @@ data class Year2025Quest02(
             .associate { it[0] to ComplexNumber.parse(it[1]) }
     )
 
-    fun partOne(): ComplexNumber = generateSequence(ComplexNumber.ZERO) { cycle1(it, input["A"]!!) }
+    fun partOne(): ComplexNumber = generateSequence(ComplexNumber.ZERO) { cycle1(it, input.getValue("A")) }
         .drop(1)
         .take(3)
         .last()
 
-    fun partTwo(): Int = generateSequence(input["A"]!!) { previous -> previous + ComplexNumber(10, 0) }.take(101)
+    fun partTwo(): Int = generateSequence(input.getValue("A")) { previous -> previous + ComplexNumber(10, 0) }.take(101)
         .flatMap { generateSequence(it) { previous -> previous + ComplexNumber(0, 10) }.take(101) }
-        .filter { shouldBeEngraved(it) }
-        .count()
+        .count { shouldBeEngraved(it) }
 
-    fun partThree(): Int = generateSequence(input["A"]!!) { previous -> previous + ComplexNumber(1, 0) }.take(1001)
-        .flatMap { generateSequence(it) { previous -> previous + ComplexNumber(0, 1) }.take(1001) }
-        .filter { shouldBeEngraved(it) }
-        .count()
+    fun partThree(): Int =
+        generateSequence(input.getValue("A")) { previous -> previous + ComplexNumber(1, 0) }.take(1001)
+            .flatMap { generateSequence(it) { previous -> previous + ComplexNumber(0, 1) }.take(1001) }
+            .count { shouldBeEngraved(it) }
 }

@@ -22,7 +22,7 @@ data class Network<T>(
 
     fun interconnectedNodes(): Set<Set<T>> = connectionsByNode.entries
         .flatMap { (node0, candidateNodes) ->
-            candidateNodes.combinations()
+            candidateNodes.cartesianProduct()
                 .filter { (node1, node2) -> connectionsByNode[node1]?.contains(node2) == true }
                 .map { (node1, node2) -> setOf(node0, node1, node2) }
         }
@@ -36,7 +36,7 @@ data class Network<T>(
         val group = mutableSetOf(node0)
 
         candidateNodes.forEach { node ->
-            if (group.all { it in connectionsByNode[node]!! }) {
+            if (group.all { it in connectionsByNode.getValue(node) }) {
                 group += node
             }
         }

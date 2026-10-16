@@ -34,7 +34,7 @@ data class Year2024Day05(
         .toMap()
         .let { orderMap ->
             rules.filter { orderMap.contains(it.first) && orderMap.contains(it.second) }
-                .all { orderMap[it.first]!! < orderMap[it.second]!! }
+                .all { orderMap.getValue(it.first) < orderMap.getValue(it.second) }
         }
 
     private fun correctOrdering(incorrectUpdate: List<Int>): List<Int> {
@@ -48,7 +48,7 @@ data class Year2024Day05(
 
         while (remainingPages.isNotEmpty()) {
             for (page in remainingPages) {
-                val earlierPages: List<Int> = applicableRules[page]!!
+                val earlierPages: List<Int> = applicableRules.getValue(page)
 
                 if (fixedUpdate.containsAll(earlierPages)) {
                     fixedUpdate += page

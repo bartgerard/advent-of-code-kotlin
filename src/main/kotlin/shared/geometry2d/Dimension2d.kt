@@ -17,7 +17,7 @@ data class Dimension2d(
     fun rowIndices() = 0 until height
     fun columnIndices() = 0 until width
 
-    fun contains(p: Point2d<Int>): Boolean = p.x in 0..<width && p.y in 0..<height
+    fun contains(p: Point2dInt): Boolean = p.x in 0..<width && p.y in 0..<height
 
     fun points() = (0..<height).asSequence().flatMap { row -> (0..<width).map { column -> Point2dInt(column, row) } }
 

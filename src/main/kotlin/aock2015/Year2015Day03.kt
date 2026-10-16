@@ -3,7 +3,6 @@ package aock2015
 import shared.geometry2d.Point2dInt
 import shared.groupByIndexRemainder
 import shared.spatial.Direction
-import java.util.Collections.unmodifiableSet
 
 data class Year2015Day03(
     private val directions: List<Direction>
@@ -25,7 +24,7 @@ data class Year2015Day03(
             points.add(point)
         }
 
-        return unmodifiableSet(points)
+        return points
     }
 
     private fun splitWork(workers: Int): List<Year2015Day03> = this.directions.groupByIndexRemainder(workers)

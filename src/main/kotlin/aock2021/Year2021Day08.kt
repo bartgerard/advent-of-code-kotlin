@@ -53,25 +53,25 @@ data class Note(
         // Identify patterns with 6 segments (0, 6, 9)
         val sixSegments = signalPatterns.filter { it.length == 6 }.map { it.toSet() }
         // 9 contains all segments of 4
-        digitToPattern[9] = sixSegments.first { it.containsAll(digitToPattern[4]!!) }
+        digitToPattern[9] = sixSegments.first { it.containsAll(digitToPattern.getValue(4)) }
         // 0 contains all segments of 1 (but not all of 4)
-        digitToPattern[0] = sixSegments.first { it != digitToPattern[9] && it.containsAll(digitToPattern[1]!!) }
+        digitToPattern[0] = sixSegments.first { it != digitToPattern[9] && it.containsAll(digitToPattern.getValue(1)) }
         // 6 is the remaining one
         digitToPattern[6] = sixSegments.first { it != digitToPattern[9] && it != digitToPattern[0] }
 
         // Identify patterns with 5 segments (2, 3, 5)
         val fiveSegments = signalPatterns.filter { it.length == 5 }.map { it.toSet() }
         // 3 contains all segments of 1
-        digitToPattern[3] = fiveSegments.first { it.containsAll(digitToPattern[1]!!) }
+        digitToPattern[3] = fiveSegments.first { it.containsAll(digitToPattern.getValue(1)) }
         // 5 is contained in 6
-        digitToPattern[5] = fiveSegments.first { it != digitToPattern[3] && digitToPattern[6]!!.containsAll(it) }
+        digitToPattern[5] = fiveSegments.first { it != digitToPattern[3] && digitToPattern.getValue(6).containsAll(it) }
         // 2 is the remaining one
         digitToPattern[2] = fiveSegments.first { it != digitToPattern[3] && it != digitToPattern[5] }
 
         val patternToDigit = digitToPattern.entries.associate { (digit, pattern) -> pattern to digit }
 
         return fourDigitOutputValue
-            .map { patternToDigit[it.toSet()]!! }
+            .map { patternToDigit.getValue(it.toSet()) }
             .joinToString("")
             .toLong()
     }

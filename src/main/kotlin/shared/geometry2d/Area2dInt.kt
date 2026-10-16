@@ -34,13 +34,15 @@ data class Area2dInt(
         }
 
         return points.flatMap { point ->
-            borders[point]!!.toList().map { direction ->
-                val visited = point.allDirectAndIndirectNeighbours(Vector2dInt.ORTHOGONAL_ADJACENT) {
-                    points.contains(it) && borders[it]!!.contains(direction)
+            borders.getValue(point)
+                .toList()
+                .map { direction ->
+                    val visited = point.allDirectAndIndirectNeighbours(Vector2dInt.ORTHOGONAL_ADJACENT) {
+                        points.contains(it) && borders.getValue(it).contains(direction)
+                    }
+                    visited.forEach { borders.getValue(it).remove(direction) }
+                    visited.size
                 }
-                visited.forEach { borders[it]!!.remove(direction) }
-                visited.size
-            }
         }
     }
 

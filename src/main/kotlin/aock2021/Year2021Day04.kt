@@ -5,7 +5,6 @@ import shared.grid2d.BingoVerifier
 import shared.sanitize
 import shared.splitByEmptyLine
 import shared.toIntegers
-import java.util.Objects.nonNull
 
 data class Year2021Day04(
     private val numbers: List<Int>,
@@ -33,7 +32,7 @@ data class Year2021Day04(
             boards.filter { !finished.contains(it) }.forEach { board ->
                 val marked = board.mark(number)
 
-                if (nonNull(marked) && verifier.containsBingo(board)) {
+                if (marked != null && verifier.containsBingo(board)) {
                     finished += board
                     yield(board)
                 }

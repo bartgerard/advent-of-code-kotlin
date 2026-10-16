@@ -1,12 +1,13 @@
 package shared.geometry2d
 
+import shared.spatial.Axis
 import shared.spatial.Direction
 import kotlin.math.absoluteValue
 
 data class Point2dInt(
-    override val x: Int,
-    override val y: Int
-) : Point2d<Int> {
+    val x: Int,
+    val y: Int
+) {
     companion object {
         val ZERO = Point2dInt(0, 0)
 
@@ -36,19 +37,27 @@ data class Point2dInt(
 
     constructor(coordinates: List<Int>) : this(coordinates[0], coordinates[1])
 
-    override operator fun plus(p: Point2d<Int>) = Point2dInt(x + p.x, y + p.y)
-    override operator fun times(p: Point2d<Int>) = Point2dInt(x * p.x, y * p.y)
+    operator fun plus(p: Point2dInt) = Point2dInt(x + p.x, y + p.y)
+    operator fun times(p: Point2dInt) = Point2dInt(x * p.x, y * p.y)
 
-    override fun manhattan(p: Point2d<Int>) = (x - p.x).absoluteValue + (y - p.y).absoluteValue
+    fun manhattan(p: Point2dInt) = (x - p.x).absoluteValue + (y - p.y).absoluteValue
 
-    override operator fun minus(p: Point2d<Int>) = Vector2dInt(x - p.x, y - p.y)
+    operator fun minus(p: Point2dInt) = Vector2dInt(x - p.x, y - p.y)
 
-    override operator fun plus(v: Vector2d<Int>) = Point2dInt(x + v.x, y + v.y)
-    override operator fun minus(v: Vector2d<Int>) = Point2dInt(x - v.x, y - v.y)
+    operator fun plus(v: Vector2dInt) = Point2dInt(x + v.x, y + v.y)
+    operator fun minus(v: Vector2dInt) = Point2dInt(x - v.x, y - v.y)
 
-    override operator fun plus(direction: Direction) = this + Vector2dInt.forDirection(direction)
+    operator fun plus(direction: Direction) = this + Vector2dInt.forDirection(direction)
+
+    operator fun plus(directions: Collection<Direction>) = directions.map { this + it }
 
     operator fun minus(direction: Direction) = this - Vector2dInt.forDirection(direction)
+
+    fun on(axis: Axis) = when (axis) {
+        Axis.X -> x
+        Axis.Y -> y
+        Axis.Z -> error("Unsupported axis $axis")
+    }
 
     fun mod(d: Dimension2d) = Point2dInt(x.mod(d.width), y.mod(d.height))
 
@@ -59,7 +68,7 @@ data class Point2dInt(
     fun modY(d: Dimension2d) = modHeight(d.height)
 
     fun neighbours(
-        directions: List<Vector2d<Int>> = Vector2dInt.ORTHOGONAL_ADJACENT
+        directions: List<Vector2dInt> = Vector2dInt.ORTHOGONAL_ADJACENT
     ) = directions.map { this + it }
 
     fun allDirectAndIndirectNeighbours(

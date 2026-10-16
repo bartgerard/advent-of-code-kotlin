@@ -26,10 +26,10 @@ data class Circuit(
 
     fun signalFor(wire: String, signals: MutableMap<String, Long>): Long {
         if (signals.containsKey(wire)) {
-            return signals[wire]!!
+            return signals.getValue(wire)
         }
 
-        val signal = wire.toLongOrNull() ?: instructionByOutput[wire]!!.let { instruction ->
+        val signal = wire.toLongOrNull() ?: instructionByOutput.getValue(wire).let { instruction ->
             instruction.operation.invoke(
                 instruction.wires.map { signalFor(it, signals) }
             )

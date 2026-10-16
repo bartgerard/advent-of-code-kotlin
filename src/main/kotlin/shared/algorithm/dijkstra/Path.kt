@@ -1,6 +1,6 @@
 package shared.algorithm.dijkstra
 
-data class Path<E>(
+class Path<E>(
     val steps: MutableMap<E, Step<E>>
 ) : MutableMap<E, Step<E>> by steps {
     constructor(start: E) : this(mutableMapOf(start to Step(null, 0L)))
@@ -13,7 +13,7 @@ data class Path<E>(
 
         while (current != null) {
             result.add(current)
-            current = steps[current]!!.source
+            current = steps.getValue(current).source
         }
 
         return result.reversed()
