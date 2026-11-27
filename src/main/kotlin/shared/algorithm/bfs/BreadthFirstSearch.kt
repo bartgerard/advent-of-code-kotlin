@@ -62,6 +62,22 @@ object BreadthFirstSearch {
     }
 
     /**
+     * The number of steps between every pair of [vertices], walking through any vertex [neighbors] yields.
+     * Compresses a graph to its interesting vertices: unreachable pairs are absent, every vertex is 0 from itself.
+     */
+    @JvmStatic
+    fun <E> allPairsDistances(
+        vertices: Collection<E>,
+        neighbors: (E) -> Iterable<E>,
+    ): Map<E, Map<E, Int>> {
+        val targets = vertices.toSet()
+
+        return targets.associateWith { start ->
+            distances(start, neighbors).filterKeys { it in targets }
+        }
+    }
+
+    /**
      * Every vertex reachable from [start] (flood fill), in visiting order.
      */
     @JvmStatic

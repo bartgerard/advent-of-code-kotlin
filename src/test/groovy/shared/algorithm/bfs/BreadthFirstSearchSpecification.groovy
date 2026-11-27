@@ -35,6 +35,20 @@ class BreadthFirstSearchSpecification extends Specification {
         [A: ["B"], B: ["A"]]      | "Z" || null           | "unreachable"
     }
 
+    def "all pairs distances"() {
+        when:
+        final result = BreadthFirstSearch.allPairsDistances(vertices, { (edges[it] ?: []) })
+
+        then:
+        result == expectedResult
+
+        where:
+        vertices   | edges                                    || expectedResult                           | comment
+        ["A"]      | [:]                                      || [A: [A: 0]]                              | "single vertex"
+        ["A", "C"] | [A: ["B"], B: ["A", "C"], C: ["B"]]      || [A: [A: 0, C: 2], C: [C: 0, A: 2]]       | "walks through uninteresting vertices"
+        ["A", "C"] | [A: ["B"], B: ["C"]]                     || [A: [A: 0, C: 2], C: [C: 0]]             | "directed: unreachable pairs are absent"
+    }
+
     def "reachable"() {
         when:
         final result = BreadthFirstSearch.reachable(0, { it < 3 ? [it + 1] : [] })
