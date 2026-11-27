@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cycle Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .seen { display: flex; flex-wrap: wrap; gap: 0.3rem; font: 400 0.78rem var(--font-mono); }
+  .seen span { padding: 0.15rem 0.4rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .seen span.hit { border-color: var(--mark); color: var(--mark); font-weight: 600; }
+  .jump-out { font: 600 1.05rem var(--font-mono); }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/algorithm/cycle/Cycle.kt">Cycle.kt</a>
+    <a href="../src/main/kotlin/shared/Collections.kt">Collections.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.algorithm.cycle</span>
+  <h1 class="reveal">Cycle Detection</h1>
+  <p class="lede reveal">Finds where a repeating process starts looping, so step one billion becomes a lookup.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>state after N steps?</span></div>
+    <div class="fact"><b>Cost</b><span>O(tail + loop)</span></div>
+    <div class="fact"><b>Shape</b><span>ρ (rho)</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>Start at 3 and keep applying x → (x² + 1) mod 41. What is the value after 1,000,000,000 steps?</p>
+  <p>There are only 41 possible values, so the sequence must repeat. Once you know where the loop starts and how long it is, any step maps back onto a state you've already seen.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Apply the step function and record each state with its index.</span></li>
+    <li><span>Stop at the first state that's already recorded. Its earlier index is <code>start</code>.</span></li>
+    <li><span><code>length</code> is the current index minus <code>start</code>.</span></li>
+    <li><span>Step N maps to index N when N &lt; start, else to start + (N − start) mod length.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: x → (x² + 1) mod m</h2>
+    <div class="stats">
+      <span>start <b id="s-start">?</b></span>
+      <span>length <b id="s-length">?</b></span>
+    </div>
+  </div>
+  <div class="stage"><svg id="rho" viewBox="0 0 640 340" role="img" aria-label="States drawn as a tail leading into a loop"></svg></div>
+  <div class="controls" id="walk-controls">
+    <div class="inputs">
+      <div class="field"><label for="seed">seed</label><input id="seed" type="number" min="0" max="99" value="3"></div>
+      <div class="field"><label for="mod">m</label><input id="mod" type="number" min="3" max="60" value="41"></div>
+    </div>
+    <div class="field"><span class="label">indexByState</span><div class="seen" id="seen"></div></div>
+    <div class="legend">
+      <span><i style="background: var(--surface); border-color: var(--muted)"></i>tail</span>
+      <span><i style="background: var(--accent)"></i>loop</span>
+      <span><i style="background: var(--mark)"></i>current</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide stacked" aria-labelledby="jump-title">
+  <div class="demo-head"><h2 id="jump-title">Jump ahead</h2></div>
+  <div class="inputs" style="max-width: 32rem">
+    <div class="field"><label for="steps">steps N</label><input id="steps" type="text" inputmode="numeric" value="1000000000"></div>
+    <div class="field"><span class="label">cycle[N]</span><span class="jump-out" id="jump-value">?</span></div>
+  </div>
+  <p class="narration" id="jump-text"></p>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val cycle = Cycle.detect(3) { x -> (x * x + 1) % 41 }
+
+    cycle.start               // 5: tail 3, 10, 19, 34, 9
+    cycle.length              // 7: loop 0, 1, 2, 5, 26, 21, 32
+    cycle[1_000_000_000]      // 1
+  </code></pre>
+  <p>States are compared with <code>equals</code>/<code>hashCode</code>, so use values: numbers, strings, data classes, immutable lists.</p>
+  <pre><code class="kotlin">
+    val rotations = Cycle.detect("abcd") { it.drop(1) + it.first() }
+
+    rotations.start           // 0: no tail
+    rotations.length          // 4
+    rotations[10]             // "cdab"
+  </code></pre>
+  <h3>First repeated element</h3>
+  <p>When you only need the first value seen twice (or k times), use <code>firstRepeated</code> on any sequence.</p>
+  <pre><code class="kotlin">
+    listOf(3, 1, 4, 1, 5, 9, 2, 6, 5).firstRepeated()     // 1
+    "abracadabra".toList().firstRepeated(3)               // 'a'
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>Cycle.detect(seed, next)</code></td><td><code>Cycle&lt;T&gt;</code></td><td>Applies <code>next</code> until a state repeats.</td></tr>
+        <tr><td><code>start</code></td><td><code>Int</code></td><td>Index of the first state in the loop.</td></tr>
+        <tr><td><code>length</code></td><td><code>Int</code></td><td>Number of states in the loop.</td></tr>
+        <tr><td><code>cycle[steps]</code></td><td><code>T</code></td><td>State after <code>steps</code> applications (a <code>Long</code>).</td></tr>
+        <tr><td><code>firstRepeated(k = 2)</code></td><td><code>T?</code></td><td>First element seen <code>k</code> times, on <code>Iterable</code> or <code>Sequence</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>The process must be deterministic: the next state depends only on the current one.</li>
+    <li>Every state is stored. A tail plus loop of millions of large states costs memory.</li>
+    <li>Don't mutate states inside <code>next</code>; the stored ones would change with it.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2016/Year2016Day01.kt">2016 day 1</a></li>
+    <li><a href="../src/main/kotlin/aock2018/Year2018Day01.kt">2018 day 1</a></li>
+    <li><a href="../src/main/kotlin/aock2021/Year2021Day03.kt">2021 day 3</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const rho = document.getElementById("rho");
+  const seedInput = document.getElementById("seed");
+  const modInput = document.getElementById("mod");
+  const seenBox = document.getElementById("seen");
+
+  const clampInt = (input, lo, hi, fallback) => {
+    const v = Math.trunc(Number(input.value));
+    return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+  };
+  const params = () => {
+    const m = clampInt(modInput, 3, 60, 41);
+    return { m, seed: clampInt(seedInput, 0, 99, 3) % m };
+  };
+
+  // Port of Cycle.detect, recording a frame per state.
+  function detect({ seed, m }) {
+    const states = [], index = new Map(), frames = [];
+    let state = seed;
+    while (true) {
+      if (index.has(state)) {
+        const start = index.get(state), length = states.length - start;
+        frames.push({
+          states: states.slice(), current: state, hit: state, start, length,
+          html: `(${states[states.length - 1]}² + 1) mod ${m} = <b>${state}</b>, already stored at index ${start}. ` +
+                `The loop starts at index <b>${start}</b> and has ${states.length} − ${start} = <b>${length}</b> states.`,
+        });
+        return { states, start, length, frames };
+      }
+      index.set(state, states.length);
+      states.push(state);
+      const i = states.length - 1;
+      frames.push({
+        states: states.slice(), current: state,
+        html: i === 0
+          ? `Index 0 is the seed, <b>${state}</b>. Store it.`
+          : `(${states[i - 1]}² + 1) mod ${m} = <b>${state}</b>. Not seen before: store ${state} → ${i}.`,
+      });
+      state = (state * state + 1) % m;
+    }
+  }
+
+  let result = detect(params());
+
+  // Layout: tail runs left to right into a circle that holds the loop.
+  function layout(states, start, length) {
+    const pos = [];
+    const loopLen = length ?? 0, tailLen = start ?? states.length;
+    const r = Math.max(60, Math.min(130, 18 * Math.max(loopLen, 3)));
+    const cx = 640 - r - 50, cy = 175;
+    const tailStep = Math.min(60, (cx - r - 40) / Math.max(tailLen, 1));
+    for (let i = 0; i < tailLen; i++) pos.push({ x: cx - r - tailStep * (tailLen - i), y: cy });
+    for (let j = 0; j < loopLen; j++) {
+      const a = Math.PI + (2 * Math.PI * j) / loopLen;
+      pos.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+    }
+    return pos;
+  }
+
+  function render(frame) {
+    const final = result;
+    const pos = layout(final.states, final.start, final.length);
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"), muted: cssVar("--muted"), line: cssVar("--line"), mono: cssVar("--font-mono") };
+    rho.innerHTML = "";
+    const known = frame.states.length;
+    const inLoop = i => frame.start != null && i >= frame.start;
+    const marker = svg("marker", { id: "rho-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto" }, svg("defs", {}, rho));
+    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: c.muted }, marker);
+    const arrow = (a, b, color, width) => {
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, r = 16;
+      svg("line", {
+        x1: a.x + (b.x - a.x) * r / len, y1: a.y + (b.y - a.y) * r / len,
+        x2: b.x - (b.x - a.x) * (r + 3) / len, y2: b.y - (b.y - a.y) * (r + 3) / len,
+        stroke: color, "stroke-width": width, "marker-end": "url(#rho-arrow)",
+      }, rho);
+    };
+    for (let i = 1; i < known; i++) arrow(pos[i - 1], pos[i], c.muted, 1.5);
+    if (frame.hit != null) arrow(pos[known - 1], pos[frame.start], c.mark, 2.5);
+    for (let i = 0; i < known; i++) {
+      const p = pos[i], current = frame.hit == null && i === known - 1, hitTarget = frame.hit != null && i === frame.start;
+      svg("circle", {
+        cx: p.x, cy: p.y, r: 16,
+        fill: current || hitTarget ? c.mark : inLoop(i) ? c.accent : c.surface,
+        stroke: current || hitTarget ? c.mark : inLoop(i) ? c.accent : c.muted, "stroke-width": 1.5,
+        class: current || hitTarget ? "pulse" : "",
+      }, rho);
+      svg("text", {
+        x: p.x, y: p.y + 4.5, "text-anchor": "middle", "font-family": c.mono, "font-size": 12, "font-weight": 600,
+        fill: current || hitTarget || inLoop(i) ? c.surface : c.fg,
+      }, rho).textContent = final.states[i];
+      svg("text", { x: p.x, y: p.y + 32, "text-anchor": "middle", "font-family": c.mono, "font-size": 10, fill: c.muted }, rho)
+        .textContent = "#" + i;
+    }
+    document.getElementById("s-start").textContent = frame.start ?? "?";
+    document.getElementById("s-length").textContent = frame.length ?? "?";
+    seenBox.innerHTML = "";
+    frame.states.forEach((s, i) => {
+      const chip = document.createElement("span");
+      chip.textContent = `${s}→${i}`;
+      if (frame.hit === s) chip.className = "hit";
+      seenBox.appendChild(chip);
+    });
+  }
+
+  const player = stepper({
+    frames: () => result.frames,
+    render,
+    controls: document.getElementById("walk-controls"),
+    interval: 900,
+  });
+
+  // ---------- jump ahead ----------
+  const stepsInput = document.getElementById("steps");
+  function jump() {
+    const raw = stepsInput.value.replace(/[_,\s]/g, "");
+    const out = document.getElementById("jump-value"), text = document.getElementById("jump-text");
+    if (!/^\d+$/.test(raw)) { out.textContent = "?"; text.textContent = "Enter a whole number of steps, e.g. 1000000000."; return; }
+    const n = BigInt(raw), start = BigInt(result.start), length = BigInt(result.length);
+    const index = n < start ? n : start + (n - start) % length;
+    const value = result.states[Number(index)];
+    out.textContent = value;
+    text.innerHTML = n < start
+      ? `${n} &lt; start (${start}), so it's still on the tail: index ${index}, value <b>${value}</b>.`
+      : `${start} + (${n} − ${start}) mod ${length} = index <b>${index}</b>, value <b>${value}</b>.`;
+  }
+  stepsInput.addEventListener("input", jump);
+
+  const rerun = () => { result = detect(params()); player.restart(); jump(); };
+  seedInput.addEventListener("input", rerun);
+  modInput.addEventListener("input", rerun);
+  jump();
+})();
+</script>
+</body>
+</html>

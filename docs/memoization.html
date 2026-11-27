@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memoization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .cache { display: flex; flex-wrap: wrap; gap: 0.3rem; font: 400 0.78rem var(--font-mono); }
+  .cache span { padding: 0.15rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .cache span.new { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .cache span.read { border-color: var(--mark); color: var(--mark); font-weight: 600; }
+  .bars { display: flex; flex-direction: column; gap: 0.7rem; }
+  .bar-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 7rem; gap: 0.6rem; align-items: center; font: 400 0.82rem var(--font-mono); }
+  .bar-track { height: 1.2rem; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width 0.4s ease; } }
+  @media (max-width: 480px) { .bar-row { grid-template-columns: 5.5rem minmax(0, 1fr) 5.5rem; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/memoization/Memoize.kt">Memoize.kt</a>
+    <a href="../src/main/kotlin/shared/memoization/DeepMemoize.kt">DeepMemoize.kt</a>
+    <a href="../src/main/kotlin/shared/memoization/MemoCache.kt">MemoCache.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.memoization</span>
+  <h1 class="reveal">Memoization</h1>
+  <p class="lede reveal">Remembers what a recursive function returned, so every argument is computed only once.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Turns</b><span>exponential → linear</span></div>
+    <div class="fact"><b>Cost</b><span>one map entry per key</span></div>
+    <div class="fact"><b>Variants</b><span>memoize, deepMemoize</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>You climb a staircase of n steps, taking 1 or 2 steps at a time. How many different ways are there to reach the top?</p>
+  <p>The last move was either a single step or a double step, so ways(n) = ways(n − 1) + ways(n − 2). Written as plain recursion, the same smaller staircases get counted over and over: ways(40) makes more than 300 million calls.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Before computing a key, look it up in a map.</span></li>
+    <li><span>Found: return the stored value without recursing.</span></li>
+    <li><span>Not found: compute it, recursing through the same cache, and store the result.</span></li>
+    <li><span>A key requested while it is still being computed means the recursion loops: that throws <code>cycle at key</code>.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: the call tree of ways(n)</h2>
+    <div class="stats">
+      <span>calls <b id="s-calls">0</b></span>
+      <span>cache hits <b id="s-hits">0</b></span>
+    </div>
+  </div>
+  <div class="stage"><svg id="tree" viewBox="0 0 640 320" role="img" aria-label="Call tree of the recursive function"></svg></div>
+  <div class="controls" id="walk-controls">
+    <div class="field">
+      <span class="label" id="lbl-mode">mode</span>
+      <div class="chips" id="mode" role="group" aria-labelledby="lbl-mode">
+        <button type="button" class="chip" id="mode-memo" aria-pressed="true">memoize</button>
+        <button type="button" class="chip" id="mode-plain" aria-pressed="false">plain recursion</button>
+      </div>
+    </div>
+    <div class="field"><label for="n">n = <span id="n-out">5</span></label><input id="n" type="range" min="2" max="7" value="5"></div>
+    <div class="field"><span class="label">cache</span><div class="cache" id="cache"></div></div>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>running</span>
+      <span><i style="background: var(--accent)"></i>computed</span>
+      <span><i style="background: var(--bg); border-style: dashed; border-color: var(--mark)"></i>cache hit</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide stacked" aria-labelledby="cost-title">
+  <div class="demo-head">
+    <h2 id="cost-title">Calls needed for ways(n)</h2>
+    <div class="field" style="min-width: 14rem"><label for="big-n">n = <span id="big-n-out">30</span></label><input id="big-n" type="range" min="1" max="60" value="30"></div>
+  </div>
+  <div class="bars">
+    <div class="bar-row"><span>plain</span><div class="bar-track"><div class="bar-fill" id="bar-plain" style="background: var(--mark)"></div></div><b id="calls-plain"></b></div>
+    <div class="bar-row"><span>memoize</span><div class="bar-track"><div class="bar-fill" id="bar-memo" style="background: var(--accent)"></div></div><b id="calls-memo"></b></div>
+  </div>
+  <p class="hint">Bars use a logarithmic scale. ways(n) itself is <b id="ways-big"></b>.</p>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <p>The lambda gets <code>recurse</code>: call it instead of the function itself so the recursive calls go through the cache too.</p>
+  <pre><code class="kotlin">
+    val ways = memoize&lt;Int, Long&gt; { recurse, n ->
+        if (n &lt;= 1) 1L else recurse(n - 1) + recurse(n - 2)
+    }
+
+    ways(50)     // 20365011074
+    ways.size    // 51 cached keys: 0..50
+  </code></pre>
+  <p>For a one-off answer, pass the start key directly:</p>
+  <pre><code class="kotlin">
+    val total: Long = memoize(50) { recurse, n ->
+        if (n &lt;= 1) 1L else recurse(n - 1) + recurse(n - 2)
+    }
+  </code></pre>
+  <h3>Several arguments</h3>
+  <p>Combine them into one key: a <code>Pair</code>, <code>Triple</code> or data class.</p>
+  <pre><code class="kotlin">
+    // ways through a rows × columns grid, moving only right or down
+    val paths = memoize&lt;Pair&lt;Int, Int&gt;, Long&gt; { recurse, (rows, columns) ->
+        if (rows == 0 || columns == 0) 1L else recurse(rows - 1 to columns) + recurse(rows to columns - 1)
+    }
+    paths(16 to 16)    // 601080390
+  </code></pre>
+  <h3>Very deep recursion</h3>
+  <p>Thousands of nested calls overflow the stack. <code>deepMemoize</code> keeps the call chain on the heap; inside it, call <code>recurse(key)</code>.</p>
+  <pre><code class="kotlin">
+    import shared.memoization.deepMemoize
+    import shared.memoization.recurse
+
+    val steps: Long = deepMemoize(100_000) { n -> if (n == 0) 0L else 1L + recurse(n - 1) }
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>memoize { recurse, key -> }</code></td><td><code>Memoized&lt;K, V&gt;</code></td><td>A cached function <code>(K) -> V</code>.</td></tr>
+        <tr><td><code>memoize(start) { recurse, key -> }</code></td><td><code>V</code></td><td>Computes <code>start</code> right away.</td></tr>
+        <tr><td><code>deepMemoize { key -> }</code></td><td><code>DeepMemoized&lt;K, V&gt;</code></td><td>Same, without stack overflow. Slower.</td></tr>
+        <tr><td><code>deepMemoize(start) { key -> }</code></td><td><code>V</code></td><td>Computes <code>start</code> right away.</td></tr>
+        <tr><td><code>recurse(key)</code></td><td><code>V</code></td><td>Recursive call inside <code>deepMemoize</code>.</td></tr>
+        <tr><td><code>size</code></td><td><code>Int</code></td><td>Number of cached keys.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Keys must be values with <code>equals</code>/<code>hashCode</code>. Don't mutate them after the call.</li>
+    <li>The function must be pure: same key, same answer.</li>
+    <li>The cache never shrinks. Many distinct keys means a lot of memory.</li>
+    <li>A key that depends on itself throws <code>IllegalStateException: cycle at key</code>. Graphs with loops need <a href="bfs.html">BFS</a> or <a href="dijkstra.html">Dijkstra</a> instead.</li>
+    <li>Not thread-safe.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2020/Year2020Day07.kt">2020 day 7</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day11.kt">2024 day 11</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day19.kt">2024 day 19</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day21.kt">2024 day 21</a></li>
+    <li><a href="../src/main/kotlin/aock2025/Year2025Day07.kt">2025 day 7</a></li>
+    <li><a href="../src/main/kotlin/aock2025/Year2025Day11.kt">2025 day 11</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper, onThemeChange } = Explainer;
+  const tree = document.getElementById("tree");
+  const nInput = document.getElementById("n");
+  const cacheBox = document.getElementById("cache");
+  let memo = true;
+
+  // Runs ways(n), recording the call tree and one event per enter / hit / return.
+  function simulate(n, useMemo) {
+    const nodes = [], events = [], cache = new Map();
+    function call(k, parent) {
+      const id = nodes.length;
+      nodes.push({ id, k, parent, children: [] });
+      if (parent != null) nodes[parent].children.push(id);
+      if (useMemo && cache.has(k)) {
+        nodes[id].hit = true;
+        events.push({ type: "hit", id, value: cache.get(k) });
+        return cache.get(k);
+      }
+      if (k <= 1) {
+        if (useMemo) cache.set(k, 1);
+        events.push({ type: "base", id, value: 1 });
+        return 1;
+      }
+      events.push({ type: "enter", id });
+      const a = call(k - 1, id), b = call(k - 2, id);
+      if (useMemo) cache.set(k, a + b);
+      events.push({ type: "return", id, value: a + b, a, b });
+      return a + b;
+    }
+    call(n, null);
+    return { nodes, events };
+  }
+
+  function buildFrames() {
+    const n = Number(nInput.value);
+    const { nodes, events } = simulate(n, memo);
+    // tidy layout: leaves get consecutive slots, parents sit above the middle of their children
+    let slot = 0, depthMax = 0;
+    const place = (id, depth) => {
+      const node = nodes[id];
+      node.depth = depth; depthMax = Math.max(depthMax, depth);
+      if (!node.children.length) { node.slot = slot++; return; }
+      node.children.forEach(c => place(c, depth + 1));
+      node.slot = (nodes[node.children[0]].slot + nodes[node.children[node.children.length - 1]].slot) / 2;
+    };
+    place(0, 0);
+    const layout = { slots: slot, depthMax };
+
+    const frames = [];
+    const state = new Map(); // id -> "running" | "done" | "hit"
+    const cache = new Map();
+    let calls = 0, hits = 0;
+    const snap = (extra) => frames.push({ nodes, layout, state: new Map(state), cache: new Map(cache), calls, hits, ...extra });
+    snap({ html: `Call <code>ways(${n})</code>. ${memo ? "The cache starts empty." : "No cache: every call recomputes."}` });
+    for (const e of events) {
+      const node = nodes[e.id], k = node.k;
+      if (e.type === "enter") {
+        calls++;
+        state.set(e.id, "running");
+        snap({ html: `<code>ways(${k})</code>${memo ? " is not cached" : ""}: needs <code>ways(${k - 1})</code> + <code>ways(${k - 2})</code>.` });
+      } else if (e.type === "base") {
+        calls++;
+        state.set(e.id, "done");
+        if (memo) cache.set(k, 1);
+        snap({ html: `<code>ways(${k})</code> = 1: a base case.${memo ? ` Stored ${k} → 1.` : ""}`, fresh: memo ? k : null });
+      } else if (e.type === "hit") {
+        calls++; hits++;
+        state.set(e.id, "hit");
+        snap({ html: `<code>ways(${k})</code> is already cached: <b>${e.value}</b>. No recursion below this call.`, read: k });
+      } else {
+        state.set(e.id, "done");
+        if (memo) cache.set(k, e.value);
+        snap({
+          html: `<code>ways(${k})</code> = ${e.a} + ${e.b} = <b>${e.value}</b>.${memo ? ` Stored ${k} → ${e.value}.` : ""}` +
+                (e.id === 0 ? ` Done after <b>${calls}</b> calls${memo ? `, ${hits} of them cache hits` : ""}.` : ""),
+          fresh: memo ? k : null,
+        });
+      }
+    }
+    return frames;
+  }
+
+  function render(frame) {
+    const { nodes, layout, state } = frame;
+    const width = 640, padX = 28, padY = 30;
+    const rowH = Math.min(64, (320 - 2 * padY) / Math.max(layout.depthMax, 1));
+    const height = padY * 2 + layout.depthMax * rowH;
+    tree.setAttribute("viewBox", `0 0 ${width} ${Math.max(height, 160)}`);
+    const X = s => layout.slots <= 1 ? width / 2 : padX + (s / (layout.slots - 1)) * (width - 2 * padX);
+    const Y = d => padY + d * rowH;
+    const r = layout.slots > 14 ? 11 : 15;
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"), muted: cssVar("--muted"), line: cssVar("--line"), bg: cssVar("--bg"), mono: cssVar("--font-mono") };
+    tree.innerHTML = "";
+    nodes.forEach(node => {
+      if (node.parent == null || !state.has(node.id)) return;
+      const p = nodes[node.parent];
+      svg("line", { x1: X(p.slot), y1: Y(p.depth) + r, x2: X(node.slot), y2: Y(node.depth) - r, stroke: c.line, "stroke-width": 1.5 }, tree);
+    });
+    nodes.forEach(node => {
+      const s = state.get(node.id);
+      const x = X(node.slot), y = Y(node.depth);
+      if (!s) {
+        svg("circle", { cx: x, cy: y, r, fill: "none", stroke: c.line, "stroke-width": 1, "stroke-dasharray": "2 3" }, tree);
+        return;
+      }
+      const fill = s === "running" ? c.mark : s === "done" ? c.accent : c.bg;
+      svg("circle", {
+        cx: x, cy: y, r, fill, stroke: s === "hit" ? c.mark : fill, "stroke-width": 1.5,
+        "stroke-dasharray": s === "hit" ? "4 3" : "none", class: s === "running" ? "pulse" : "",
+      }, tree);
+      svg("text", {
+        x, y: y + 4, "text-anchor": "middle", "font-family": c.mono, "font-size": r > 12 ? 12 : 10, "font-weight": 600,
+        fill: s === "hit" ? c.mark : c.surface,
+      }, tree).textContent = node.k;
+    });
+    document.getElementById("s-calls").textContent = frame.calls;
+    document.getElementById("s-hits").textContent = memo ? frame.hits : "–";
+    cacheBox.innerHTML = "";
+    if (!memo) { cacheBox.textContent = "no cache"; return; }
+    [...frame.cache.keys()].sort((a, b) => a - b).forEach(k => {
+      const chip = document.createElement("span");
+      chip.textContent = `${k} → ${frame.cache.get(k)}`;
+      if (frame.fresh === k) chip.className = "new";
+      if (frame.read === k) chip.className = "read";
+      cacheBox.appendChild(chip);
+    });
+    if (!frame.cache.size) cacheBox.textContent = "empty";
+  }
+
+  const player = stepper({ frames: buildFrames, render, controls: document.getElementById("walk-controls"), interval: 900 });
+
+  const modeMemo = document.getElementById("mode-memo"), modePlain = document.getElementById("mode-plain");
+  const setMode = m => {
+    memo = m;
+    modeMemo.setAttribute("aria-pressed", String(m));
+    modePlain.setAttribute("aria-pressed", String(!m));
+    player.restart();
+  };
+  modeMemo.addEventListener("click", () => setMode(true));
+  modePlain.addEventListener("click", () => setMode(false));
+  nInput.addEventListener("input", () => { document.getElementById("n-out").textContent = nInput.value; player.restart(); });
+
+  // ---------- cost comparison ----------
+  const bigN = document.getElementById("big-n");
+  // plain calls: C(k) = 1 + C(k-1) + C(k-2), C(0) = C(1) = 1. Memoized calls: 2n - 1 (n + 1 computed, n - 2 hits).
+  const MAX_N = Number(bigN.max);
+  const plainCalls = [1n, 1n], waysOf = [1n, 1n];
+  for (let k = 2; k <= MAX_N; k++) {
+    plainCalls.push(1n + plainCalls[k - 1] + plainCalls[k - 2]);
+    waysOf.push(waysOf[k - 1] + waysOf[k - 2]);
+  }
+  const maxLog = Math.log10(Number(plainCalls[MAX_N]));
+  const width = calls => `${Math.max(1.5, (Math.log10(Number(calls)) / maxLog) * 100)}%`;
+
+  function cost() {
+    const n = Number(bigN.value);
+    const plain = plainCalls[n], memoCalls = n <= 1 ? 1 : 2 * n - 1;
+    document.getElementById("big-n-out").textContent = n;
+    document.getElementById("bar-plain").style.width = width(plain);
+    document.getElementById("bar-memo").style.width = width(memoCalls);
+    document.getElementById("calls-plain").textContent = plain.toLocaleString("en-US");
+    document.getElementById("calls-memo").textContent = memoCalls.toLocaleString("en-US");
+    document.getElementById("ways-big").textContent = waysOf[n].toLocaleString("en-US");
+  }
+  bigN.addEventListener("input", cost);
+  cost();
+})();
+</script>
+</body>
+</html>

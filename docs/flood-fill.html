@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flood Fill and Regions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  :root { --px-sky: #bfdcf2; --px-sun: #f6c945; --px-roof: #c8553d; --px-wall: #efe3c8; --px-door: #6b4a2f; --px-grass: #7cb36b; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --px-sky: #2c4a63; --px-sun: #b8932a; --px-roof: #94402f; --px-wall: #8d826c; --px-door: #4a3320; --px-grass: #3f6b35; }
+  }
+  :root[data-theme="dark"] { --px-sky: #2c4a63; --px-sun: #b8932a; --px-roof: #94402f; --px-wall: #8d826c; --px-door: #4a3320; --px-grass: #3f6b35; }
+  #picture rect.px { cursor: pointer; }
+  .swatch { width: 1.6rem; height: 1.6rem; padding: 0; min-width: 0; }
+  .swatch[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 1px; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/geometry2d/Area2dInt.kt">Area2dInt.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.geometry2d</span>
+  <h1 class="reveal">Flood Fill and Regions</h1>
+  <p class="lede reveal">Grows a connected region from one cell, then measures its area, perimeter and sides.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>which cells belong together?</span></div>
+    <div class="fact"><b>Cost</b><span>O(cells in region)</span></div>
+    <div class="fact"><b>Method</b><span>BFS on a grid</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A paint bucket in a pixel editor: click the roof and every roof pixel touching it, directly or through other roof pixels, changes colour. Pixels of the same colour elsewhere stay as they are.</p>
+  <p>Once a region is known you can measure it: how many pixels, how much fence around it, and how many straight sides that fence has.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Put the clicked pixel in a queue and mark it seen.</span></li>
+    <li><span>Take a pixel from the queue; it belongs to the region.</span></li>
+    <li><span>Each neighbour (up, right, down, left) that is unseen and passes the <code>predicate</code> (same colour) is marked seen and queued.</span></li>
+    <li><span>When the queue is empty, the region is complete.</span></li>
+  </ol>
+  <p><strong>Area</strong> is the number of pixels. <strong>Perimeter</strong> counts pixel edges that face outside the region. <strong>Sides</strong> joins those edges into straight runs facing the same way.</p>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: paint bucket</h2>
+    <div class="stats"><span>area <b id="f-area">0</b></span><span>perimeter <b id="f-perimeter">?</b></span><span>sides <b id="f-sides">?</b></span></div>
+  </div>
+  <div class="stage"><svg id="picture" viewBox="0 0 480 360" role="img" aria-label="Pixel picture"></svg></div>
+  <div class="controls">
+    <div class="field">
+      <span class="label" id="mode-label">Click a pixel to</span>
+      <div class="chips" role="group" aria-labelledby="mode-label" id="modes"></div>
+    </div>
+    <div class="field">
+      <span class="label" id="colour-label">Colour</span>
+      <div class="chips" role="group" aria-labelledby="colour-label" id="swatches"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>taken from queue</span>
+      <span><i style="border: 2px dashed var(--mark)"></i>in queue</span>
+      <span><i style="border: 2px solid var(--fg)"></i>in region</span>
+    </div>
+    <div id="f-player"></div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>All regions in the picture</h2>
+  <p class="hint">Updates as you draw. Same colour in two places gives two regions.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Colour</th><th>Area</th><th>Perimeter</th><th>Sides</th></tr></thead>
+      <tbody id="regions"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <h3>Paint bucket</h3>
+  <pre><code class="kotlin">
+    val picture = CharGrid(input)
+    val clicked = Point2dInt(5, 1)
+    val colour = picture.at(clicked)
+
+    val region = clicked.allDirectAndIndirectNeighbours { picture.contains(it) &amp;&amp; picture.at(it) == colour }
+    region.forEach { picture.set(it, 'B') }
+  </code></pre>
+  <p>Pass other <code>directions</code>, such as <code>Vector2dInt.SURROUNDING</code>, to also spread diagonally. The two-argument predicate <code>{ from, to -> ... }</code> can compare neighbours, for example to only climb one step at a time.</p>
+  <h3>Measure every region</h3>
+  <pre><code class="kotlin">
+    val regions = picture.points().toList()
+        .groupBy { picture.at(it) }
+        .flatMap { (_, points) -> Area2dInt.areas(points) }
+
+    regions.map { Triple(it.area, it.perimeter, it.sides().size) }
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>p.allDirectAndIndirectNeighbours(directions, predicate)</code></td><td><code>List&lt;Point2dInt&gt;</code></td><td>Region from <code>p</code>, in visiting order.</td></tr>
+        <tr><td><code>Area2dInt.areas(points)</code></td><td><code>List&lt;Area2dInt&gt;</code></td><td>Splits points into connected regions.</td></tr>
+        <tr><td><code>area</code></td><td><code>Int</code></td><td>Number of points.</td></tr>
+        <tr><td><code>perimeter</code></td><td><code>Int</code></td><td>Edges facing outside.</td></tr>
+        <tr><td><code>sides()</code></td><td><code>List&lt;Int&gt;</code></td><td>Length of each straight side; <code>.size</code> is the number of sides.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>The predicate must reject points outside the grid, or the fill runs forever on open ground.</li>
+    <li><code>Area2dInt</code> connects points orthogonally only; diagonal touching makes separate regions.</li>
+    <li>For graphs that aren't grids, use <a href="bfs.html">BFS</a> <code>reachable</code>; for merging regions over time, <a href="union-find.html">UnionFind</a>.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2021/Year2021Day09.kt">2021 day 9</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day12.kt">2024 day 12</a></li>
+    <li><a href="../src/main/kotlin/ec2025/Year2025Quest12.kt">EC 2025 quest 12</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const COLOURS = { k: "sky", s: "sun", r: "roof", w: "wall", d: "door", g: "grass" };
+  const PICTURE = [
+    "kkkkkkkkkkss",
+    "kkkkkrkkkkss",
+    "kkkkrrrkkkkk",
+    "kkkrrrrrkkkk",
+    "kkkwwwwwkkkk",
+    "kkkwdwwwkkgk",
+    "kkkwdwwwkggg",
+    "gggggggggggg",
+    "gggggggggggg",
+  ];
+  const W = 12, H = 9, S = 40;
+  let pixels = PICTURE.map(r => [...r]);
+  let clicked = [5, 1], mode = "fill", paint = "s";
+  const DIRS = [["up", 0, -1], ["right", 1, 0], ["down", 0, 1], ["left", -1, 0]];
+  const k = (x, y) => `${x},${y}`;
+  const label = (x, y) => `(${x}, ${y})`;
+  const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+
+  // Mirrors Area2dInt.sides(): border directions per point, then flood along points sharing that border.
+  function measure(region) {
+    const set = new Set(region.map(p => k(...p)));
+    const borders = new Map(region.map(([x, y]) => [k(x, y), new Set(DIRS.filter(([, dx, dy]) => !set.has(k(x + dx, y + dy))).map(d => d[0]))]));
+    const perimeter = [...borders.values()].reduce((n, b) => n + b.size, 0);
+    const sides = [];
+    for (const [x, y] of region) {
+      for (const dir of [...borders.get(k(x, y))]) {
+        const run = [], queue = [[x, y]], seen = new Set([k(x, y)]);
+        while (queue.length) {
+          const [cx, cy] = queue.shift();
+          run.push([cx, cy]);
+          for (const [, dx, dy] of DIRS) {
+            const nk = k(cx + dx, cy + dy);
+            if (!seen.has(nk) && set.has(nk) && borders.get(nk).has(dir)) { seen.add(nk); queue.push([cx + dx, cy + dy]); }
+          }
+        }
+        run.forEach(([rx, ry]) => borders.get(k(rx, ry)).delete(dir));
+        sides.push({ dir, cells: run });
+      }
+    }
+    return { perimeter, sides };
+  }
+
+  function fill(x0, y0) {
+    const colour = pixels[y0][x0];
+    const seen = new Set([k(x0, y0)]), queue = [[x0, y0]], region = [];
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      region.push([x, y]);
+      for (const [, dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy;
+        if (!seen.has(k(nx, ny)) && inside(nx, ny) && pixels[ny][nx] === colour) { seen.add(k(nx, ny)); queue.push([nx, ny]); }
+      }
+    }
+    return region;
+  }
+
+  // Mirrors Point2dInt.allDirectAndIndirectNeighbours, then the measurements.
+  function frames() {
+    const [x0, y0] = clicked, colour = pixels[y0][x0], name = COLOURS[colour];
+    const seen = new Set([k(x0, y0)]), queue = [[x0, y0]], region = [];
+    const snap = extra => ({ region: [...region], queue: [...queue], ...extra });
+    const out = [snap({ html: `Clicked ${label(x0, y0)}: <b>${name}</b>. It goes in the queue and is marked seen.` })];
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      region.push([x, y]);
+      const added = [], notes = [];
+      for (const [dir, dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy;
+        if (!inside(nx, ny)) continue;
+        if (seen.has(k(nx, ny))) continue;
+        if (pixels[ny][nx] !== colour) { notes.push(`${dir} is ${COLOURS[pixels[ny][nx]]}`); continue; }
+        seen.add(k(nx, ny)); queue.push([nx, ny]); added.push(`${dir} ${label(nx, ny)}`);
+      }
+      let html = `Take ${label(x, y)}: pixel ${region.length} of the region. `;
+      html += added.length ? `Queue ${added.join(", ")}.` : "No new " + name + " neighbours.";
+      if (notes.length) html += ` Skip: ${notes.join(", ")}.`;
+      out.push(snap({ current: [x, y], html }));
+    }
+    const { perimeter, sides } = measure(region);
+    out.push(snap({ done: true, html: `Queue empty: the region has <b>${region.length}</b> pixels. That's the area.` }));
+    out.push(snap({ done: true, fence: "perimeter", perimeter, html: `Perimeter: draw a fence on every pixel edge that faces another colour or the picture's border. <b>${perimeter}</b> edges.` }));
+    out.push(snap({ done: true, fence: "sides", perimeter, sides, html: `Sides: join fence edges that line up and face the same way. <b>${sides.length}</b> straight sides (alternating colours).` }));
+    out.push(snap({ done: true, painted: true, perimeter, sides, html: `The bucket paints all ${region.length} pixels ${COLOURS[paint]}. Nothing outside the region changes.` }));
+    return out;
+  }
+
+  const stage = document.getElementById("picture");
+  function render(f) {
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"), mono: cssVar("--font-mono") };
+    const fillOf = ch => cssVar("--px-" + COLOURS[ch]);
+    const inRegion = new Set(f.region.map(p => k(...p))), queued = new Set(f.queue.map(p => k(...p)));
+    const order = new Map(f.region.map((p, i) => [k(...p), i + 1]));
+    stage.innerHTML = "";
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const key = k(x, y);
+      const colour = f.painted && inRegion.has(key) ? paint : pixels[y][x];
+      const rect = svg("rect", { class: "px", x: x * S, y: y * S, width: S, height: S, fill: fillOf(colour), stroke: c.surface, "stroke-width": 1 }, stage);
+      svg("title", {}, rect).textContent = `${label(x, y)} ${COLOURS[pixels[y][x]]}`;
+      rect.addEventListener("click", () => click(x, y));
+      const isCurrent = f.current && f.current[0] === x && f.current[1] === y;
+      if (isCurrent) svg("rect", { x: x * S + 3, y: y * S + 3, width: S - 6, height: S - 6, fill: c.mark, rx: 4, class: "pulse", "pointer-events": "none" }, stage);
+      else if (queued.has(key)) svg("rect", { x: x * S + 4, y: y * S + 4, width: S - 8, height: S - 8, fill: "none", stroke: c.mark, "stroke-width": 2.5, "stroke-dasharray": "5 3", rx: 4, "pointer-events": "none" }, stage);
+      else if (inRegion.has(key) && !f.fence && !f.painted) svg("rect", { x: x * S + 4, y: y * S + 4, width: S - 8, height: S - 8, fill: "none", stroke: c.fg, "stroke-width": 2, rx: 4, "pointer-events": "none" }, stage);
+      if (inRegion.has(key) && !f.fence && !f.painted) {
+        svg("text", { x: x * S + S / 2, y: y * S + S / 2 + 5, "text-anchor": "middle", "font-family": c.mono, "font-size": 13, "font-weight": 600, fill: isCurrent ? c.surface : c.fg, "pointer-events": "none" }, stage)
+          .textContent = order.get(key);
+      }
+    }
+    const edge = (x, y, dir) => ({
+      up: [x * S, y * S, (x + 1) * S, y * S], down: [x * S, (y + 1) * S, (x + 1) * S, (y + 1) * S],
+      left: [x * S, y * S, x * S, (y + 1) * S], right: [(x + 1) * S, y * S, (x + 1) * S, (y + 1) * S],
+    })[dir];
+    if (f.fence === "perimeter") {
+      const set = inRegion;
+      for (const [x, y] of f.region) for (const [dir, dx, dy] of DIRS) {
+        if (set.has(k(x + dx, y + dy))) continue;
+        const [x1, y1, x2, y2] = edge(x, y, dir);
+        svg("line", { x1, y1, x2, y2, stroke: c.fg, "stroke-width": 5, "stroke-linecap": "round" }, stage);
+      }
+    }
+    if (f.fence === "sides") {
+      f.sides.forEach((side, i) => side.cells.forEach(([x, y]) => {
+        const [x1, y1, x2, y2] = edge(x, y, side.dir);
+        svg("line", { x1, y1, x2, y2, stroke: i % 2 ? c.mark : c.accent, "stroke-width": 6, "stroke-linecap": "butt" }, stage);
+      }));
+    }
+    document.getElementById("f-area").textContent = f.region.length;
+    document.getElementById("f-perimeter").textContent = f.perimeter ?? "?";
+    document.getElementById("f-sides").textContent = f.sides ? f.sides.length : "?";
+  }
+
+  function click(x, y) {
+    if (mode === "fill") clicked = [x, y];
+    else { pixels[y][x] = paint; renderRegions(); }
+    player.restart();
+  }
+
+  function renderRegions() {
+    const done = new Set(), rows = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (done.has(k(x, y))) continue;
+      const region = fill(x, y);
+      region.forEach(p => done.add(k(...p)));
+      const { perimeter, sides } = measure(region);
+      rows.push([COLOURS[pixels[y][x]], region.length, perimeter, sides.length]);
+    }
+    document.getElementById("regions").innerHTML = rows
+      .map(([n, a, p, s]) => `<tr><td><i style="display:inline-block;width:0.8rem;height:0.8rem;border-radius:3px;background:var(--px-${n});vertical-align:middle"></i> ${n}</td><td>${a}</td><td>${p}</td><td>${s}</td></tr>`).join("");
+  }
+
+  const modes = document.getElementById("modes");
+  [["fill", "fill from here"], ["draw", "draw a pixel"]].forEach(([m, text]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = text; b.setAttribute("aria-pressed", String(m === mode));
+    b.addEventListener("click", () => { mode = m; modes.querySelectorAll(".chip").forEach(o => o.setAttribute("aria-pressed", String(o === b))); });
+    modes.appendChild(b);
+  });
+  const swatches = document.getElementById("swatches");
+  Object.entries(COLOURS).forEach(([ch, name]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip swatch"; b.style.background = `var(--px-${name})`;
+    b.setAttribute("aria-label", name); b.title = name; b.setAttribute("aria-pressed", String(ch === paint));
+    b.addEventListener("click", () => { paint = ch; swatches.querySelectorAll(".chip").forEach(o => o.setAttribute("aria-pressed", String(o === b))); player.restart(player.frames.length - 1 === player.index ? 999 : player.index); });
+    swatches.appendChild(b);
+  });
+
+  const player = stepper({ frames, render, controls: document.getElementById("f-player"), interval: 900 });
+  renderRegions();
+})();
+</script>
+</body>
+</html>

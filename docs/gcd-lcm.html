@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GCD and LCM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 0.6rem; }
+  .factors { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .factor {
+    font: 600 0.95rem var(--font-mono); padding: 0.35rem 0.6rem; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
+  }
+  .result { font: 600 1.05rem var(--font-mono); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/Math.kt">Math.kt</a>
+    <a href="../src/main/kotlin/shared/Numbers.kt">Numbers.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared</span>
+  <h1 class="reveal">GCD and LCM</h1>
+  <p class="lede reveal">The largest number that divides all inputs, and the smallest number that all inputs divide.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>GCD method</b><span>Euclid</span></div>
+    <div class="fact"><b>Cost</b><span>O(log min(x, y))</span></div>
+    <div class="fact"><b>LCM from GCD</b><span>x / gcd × y</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>An 84 × 30 floor needs square tiles, as large as possible, without cutting any. The side of that tile is gcd(84, 30) = 6.</p>
+  <p>Three buses leave a stop together and come back every 4, 6 and 10 minutes. They are all at the stop again after lcm(4, 6, 10) = 60 minutes.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Every number that divides both x and y also divides the remainder x mod y. So gcd(x, y) = gcd(y, x mod y).</span></li>
+    <li><span>Repeat until the remainder is 0. The other number is the GCD.</span></li>
+    <li><span>When x &lt; y, x mod y is just x, so the first call swaps the arguments by itself.</span></li>
+    <li><span>lcm(x, y) = x / gcd(x, y) × y. Dividing first keeps the numbers small.</span></li>
+    <li><span>The LCM of a list folds pairwise: lcm(lcm(4, 6), 10).</span></li>
+  </ol>
+  <pre><code class="kotlin">
+    tailrec fun gcd(x: Long, y: Long): Long = if (y == 0L) {
+        x.absoluteValue
+    } else {
+        gcd(y, x % y)
+    }
+  </code></pre>
+</section>
+
+<section class="demo wide" aria-labelledby="tile-title">
+  <div class="demo-head">
+    <h2 id="tile-title">Step by step: tiling a floor</h2>
+    <div class="stats"><span>call <b id="tile-call">gcd(84, 30)</b></span></div>
+  </div>
+  <div class="stage"><svg id="tile" viewBox="0 0 640 260" role="img" aria-label="Floor tiled with ever smaller squares"></svg></div>
+  <div class="controls" id="tile-controls">
+    <div class="inputs">
+      <div class="field"><label for="tile-w">Width</label><input id="tile-w" type="number" min="1" max="500" value="84"></div>
+      <div class="field"><label for="tile-h">Height</label><input id="tile-h" type="number" min="1" max="500" value="30"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>squares of this step</span>
+      <span><i style="background: var(--accent-soft); border-color: var(--accent)"></i>earlier squares</span>
+      <span><i style="border: 2px dashed var(--mark)"></i>what is left</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide" aria-labelledby="bus-title">
+  <div class="demo-head">
+    <h2 id="bus-title">Step by step: three buses</h2>
+    <div class="stats"><span>lcm so far <b id="bus-lcm">1</b></span></div>
+  </div>
+  <div class="stage"><svg id="bus" viewBox="0 0 640 220" role="img" aria-label="Timeline of bus departures"></svg></div>
+  <div class="controls" id="bus-controls">
+    <div class="inputs">
+      <div class="field"><label for="bus-a">Bus 1</label><input id="bus-a" type="number" min="1" max="40" value="4"></div>
+      <div class="field"><label for="bus-b">Bus 2</label><input id="bus-b" type="number" min="1" max="40" value="6"></div>
+      <div class="field"><label for="bus-c">Bus 3</label><input id="bus-c" type="number" min="1" max="40" value="10"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--muted)"></i>bus at the stop</span>
+      <span><i style="background: var(--mark)"></i>buses counted so far meet</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide stacked" aria-labelledby="prime-title">
+  <div class="demo-head"><h2 id="prime-title">Playground: prime factors</h2></div>
+  <div class="controls">
+    <div class="field" style="max-width: 18rem"><label for="prime-n">n</label><input id="prime-n" type="number" min="2" max="1000000000000" value="360"></div>
+    <div class="factors" id="prime-chips" aria-live="polite"></div>
+    <p class="result" id="prime-result"></p>
+    <p class="hint">Trial division: divide by 2, 3, 4, … while factor² ≤ n. What remains above 1 is a prime.</p>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    gcd(84L, 30L)                    // 6: largest tile for an 84 × 30 floor
+    gcd(-84L, 30L)                   // 6: the sign is ignored
+    listOf(84L, 30L, 12L).gcd()      // 6
+
+    lcm(4L, 6L)                      // 12
+    lcm(listOf(4L, 6L, 10L))         // 60: the three buses meet again
+
+    primeFactors(360L)               // {2=3, 3=2, 5=1}
+    360.factorize()                  // [2, 2, 2, 3, 3, 5]
+    IntFraction(6, -8).simplify()    // IntFraction(numerator=-3, denominator=4)
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Function</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>gcd(x, y)</code></td><td><code>Long</code> / <code>Int</code></td><td>Greatest common divisor, never negative. gcd(0, y) = |y|.</td></tr>
+        <tr><td><code>Iterable&lt;Long&gt;.gcd()</code></td><td><code>Long</code></td><td>GCD of all values.</td></tr>
+        <tr><td><code>lcm(x, y)</code></td><td><code>Long</code></td><td>Least common multiple; 0 if either is 0.</td></tr>
+        <tr><td><code>lcm(values)</code></td><td><code>Long</code></td><td>LCM of a <code>List&lt;Long&gt;</code> or <code>LongArray</code>.</td></tr>
+        <tr><td><code>primeFactors(n)</code></td><td><code>Map&lt;Long, Int&gt;</code></td><td>Prime → power.</td></tr>
+        <tr><td><code>Int.factorize()</code></td><td><code>List&lt;Int&gt;</code></td><td>Primes with repetition; −1 first for negatives.</td></tr>
+        <tr><td><code>IntFraction.simplify()</code></td><td><code>IntFraction</code></td><td>Divides by the GCD; sign moves to the numerator.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li><code>lcm</code> throws <code>ArithmeticException</code> when the result does not fit in a <code>Long</code>.</li>
+    <li>gcd(0, 0) is 0 by convention.</li>
+    <li>Prime factorization by trial division takes O(√n) steps: fast up to about 10¹⁴.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2019/Year2019Day12.kt">2019 day 12</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const gcd = (x, y) => y === 0 ? Math.abs(x) : gcd(y, x % y);
+  const lcm = (x, y) => x === 0 || y === 0 ? 0 : Math.abs(x / gcd(x, y) * y);
+  const WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+  const count = n => WORDS[n] || String(n);
+  const readInt = (el, min, max, fallback) => {
+    const v = Math.floor(Number(el.value));
+    return Number.isFinite(v) && v >= min && v <= max ? v : fallback;
+  };
+
+  // ---------- Euclid as tiling ----------
+  const tileSvg = document.getElementById("tile");
+  const tileW = document.getElementById("tile-w"), tileH = document.getElementById("tile-h");
+
+  function tileFrames() {
+    const W = readInt(tileW, 1, 500, 84), H = readInt(tileH, 1, 500, 30);
+    const frames = [];
+    const squares = [];
+    let rect = { x: 0, y: 0, w: W, h: H };
+    let x = W, y = H, call = 0;
+    frames.push({
+      W, H, squares: [], current: [], rect: { ...rect }, call: `gcd(${W}, ${H})`,
+      html: `A ${W} × ${H} floor. Find the largest square tile that covers it exactly: <code>gcd(${W}, ${H})</code>.`,
+    });
+    while (y !== 0) {
+      const q = Math.floor(x / y), r = x % y;
+      const current = [];
+      if (q === 0) {
+        frames.push({
+          W, H, squares: squares.slice(), current: [], rect: { ...rect }, call: `gcd(${x}, ${y})`,
+          html: `<code>gcd(${x}, ${y})</code>: ${x} &lt; ${y}, so ${x} % ${y} = ${x}. No square fits along the short side yet; the call becomes <code>gcd(${y}, ${x})</code>.`,
+        });
+      } else {
+        for (let i = 0; i < q; i++) {
+          const s = rect.w >= rect.h
+            ? { x: rect.x + i * y, y: rect.y, size: y, call }
+            : { x: rect.x, y: rect.y + i * y, size: y, call };
+          current.push(s);
+        }
+        rect = rect.w >= rect.h
+          ? { x: rect.x + q * y, y: rect.y, w: rect.w - q * y, h: rect.h }
+          : { x: rect.x, y: rect.y + q * y, w: rect.w, h: rect.h - q * y };
+        const left = r === 0 ? "Nothing is left." : `A ${Math.max(rect.w, rect.h)} × ${Math.min(rect.w, rect.h)} strip is left.`;
+        frames.push({
+          W, H, squares: squares.slice(), current, rect: { ...rect }, call: `gcd(${x}, ${y})`,
+          html: `<code>gcd(${x}, ${y})</code>: ${x} = ${q} × ${y} + ${r}. ${count(q)} ${y} × ${y} square${q === 1 ? " fits" : "s fit"}. ${left} Next: <code>gcd(${y}, ${r})</code>.`,
+        });
+        squares.push(...current);
+      }
+      [x, y] = [y, x % y];
+      call++;
+    }
+    frames.push({
+      W, H, squares: squares.slice(), current: [], rect: null, grid: x, call: `gcd(${x}, 0)`,
+      html: `<code>gcd(${x}, 0)</code> = <b>${x}</b>. Every square's side is a multiple of ${x}, so ${x} × ${x} tiles cover the floor: ${W / x} × ${H / x} = ${(W / x) * (H / x)} tiles.`,
+    });
+    return frames;
+  }
+
+  function renderTile(f) {
+    const c = { accent: cssVar("--accent"), soft: cssVar("--accent-soft"), mark: cssVar("--mark"), muted: cssVar("--muted"), line: cssVar("--line"), surface: cssVar("--surface"), mono: cssVar("--font-mono") };
+    const pad = 20, maxW = 600, maxH = 300;
+    const scale = Math.min(maxW / f.W, maxH / f.H);
+    const width = f.W * scale + 2 * pad, height = f.H * scale + 2 * pad;
+    tileSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    tileSvg.innerHTML = "";
+    const R = (x, y, w, h, attrs) => svg("rect", { x: pad + x * scale, y: pad + y * scale, width: w * scale, height: h * scale, ...attrs }, tileSvg);
+    R(0, 0, f.W, f.H, { fill: c.surface, stroke: c.line, "stroke-width": 1 });
+    f.squares.forEach(s => R(s.x, s.y, s.size, s.size, { fill: c.soft, stroke: c.accent, "stroke-width": 1.5 }));
+    f.current.forEach(s => R(s.x, s.y, s.size, s.size, { fill: c.mark, stroke: c.surface, "stroke-width": 1.5, class: "pulse" }));
+    if (f.rect && f.rect.w > 0 && f.rect.h > 0) {
+      R(f.rect.x, f.rect.y, f.rect.w, f.rect.h, { fill: "none", stroke: c.mark, "stroke-width": 2, "stroke-dasharray": "6 4" });
+    }
+    if (f.grid && f.grid * scale >= 3) {
+      for (let x = f.grid; x < f.W; x += f.grid) svg("line", { x1: pad + x * scale, x2: pad + x * scale, y1: pad, y2: pad + f.H * scale, stroke: c.mark, "stroke-width": 0.8, opacity: 0.7 }, tileSvg);
+      for (let y = f.grid; y < f.H; y += f.grid) svg("line", { y1: pad + y * scale, y2: pad + y * scale, x1: pad, x2: pad + f.W * scale, stroke: c.mark, "stroke-width": 0.8, opacity: 0.7 }, tileSvg);
+    }
+    [...f.squares, ...f.current].forEach(s => {
+      if (s.size * scale < 26) return;
+      svg("text", {
+        x: pad + (s.x + s.size / 2) * scale, y: pad + (s.y + s.size / 2) * scale + 4, "text-anchor": "middle",
+        "font-family": c.mono, "font-size": 12, fill: f.current.includes(s) ? c.surface : c.accent,
+      }, tileSvg).textContent = s.size;
+    });
+    document.getElementById("tile-call").textContent = f.call;
+  }
+
+  const tilePlayer = stepper({ frames: tileFrames, render: renderTile, controls: document.getElementById("tile-controls"), interval: 1500 });
+  [tileW, tileH].forEach(el => el.addEventListener("input", () => tilePlayer.restart()));
+
+  // ---------- buses: lcm as a fold ----------
+  const busSvg = document.getElementById("bus");
+  const busInputs = ["bus-a", "bus-b", "bus-c"].map(id => document.getElementById(id));
+
+  function busFrames() {
+    const periods = busInputs.map((el, i) => readInt(el, 1, 40, [4, 6, 10][i]));
+    const total = periods.reduce(lcm, 1);
+    const frames = [{
+      periods, total, counted: 0, acc: 1,
+      html: `Three buses leave together at minute 0 and come back every ${periods.slice(0, -1).join(", ")} and ${periods[periods.length - 1]} minutes. The fold starts at <code>1</code>.`,
+    }];
+    let acc = 1;
+    periods.forEach((p, i) => {
+      const g = gcd(acc, p), next = lcm(acc, p);
+      const html = i === 0
+        ? `<code>lcm(1, ${p})</code> = ${next}. Bus 1 alone is back every ${next} minutes.`
+        : `<code>lcm(${acc}, ${p})</code> = ${acc} / gcd(${acc}, ${p}) × ${p} = ${acc} / ${g} × ${p} = <b>${next}</b>. ` +
+          (i === periods.length - 1 ? `All three buses meet again at minute ${next}.` : `Buses 1 and 2 meet every ${next} minutes.`);
+      acc = next;
+      frames.push({ periods, total, counted: i + 1, acc, html });
+    });
+    return frames;
+  }
+
+  function renderBus(f) {
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), muted: cssVar("--muted"), line: cssVar("--line"), fg: cssVar("--fg"), mono: cssVar("--font-mono") };
+    const width = 640, left = 70, right = 20, top = 24, rowH = 46;
+    const horizon = Math.max(f.total, 1);
+    const X = t => left + (t / horizon) * (width - left - right);
+    const height = top + rowH * 3 + 40;
+    busSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    busSvg.innerHTML = "";
+    // meeting lines for the lcm counted so far
+    if (f.counted > 0) {
+      const step = f.acc;
+      const count = Math.floor(horizon / step);
+      if (count <= 300) {
+        for (let k = 0; k <= count; k++) {
+          svg("line", { x1: X(k * step), x2: X(k * step), y1: top - 10, y2: top + rowH * f.counted - 14, stroke: c.mark, "stroke-width": 2, opacity: 0.8 }, busSvg);
+        }
+      }
+    }
+    f.periods.forEach((p, i) => {
+      const y = top + i * rowH + 10;
+      const active = i < f.counted;
+      svg("text", { x: 8, y: y + 4, "font-family": c.mono, "font-size": 12, fill: active ? c.fg : c.muted }, busSvg).textContent = `every ${p}`;
+      svg("line", { x1: left, x2: width - right, y1: y, y2: y, stroke: c.line, "stroke-width": 1 }, busSvg);
+      const count = Math.floor(horizon / p);
+      if (count > 400) {
+        svg("rect", { x: left, y: y - 6, width: width - left - right, height: 12, fill: c.muted, opacity: 0.35 }, busSvg);
+      } else {
+        for (let k = 0; k <= count; k++) {
+          svg("circle", { cx: X(k * p), cy: y, r: count > 120 ? 1.5 : 3.5, fill: active ? c.accent : c.muted }, busSvg);
+        }
+      }
+    });
+    const axisY = top + rowH * 3 + 8;
+    svg("line", { x1: left, x2: width - right, y1: axisY, y2: axisY, stroke: c.muted, "stroke-width": 1 }, busSvg);
+    [0, horizon].forEach(t => svg("text", { x: X(t), y: axisY + 16, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, fill: c.muted }, busSvg).textContent = t);
+    svg("text", { x: (left + width - right) / 2, y: axisY + 16, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, fill: c.muted }, busSvg).textContent = "minutes";
+    document.getElementById("bus-lcm").textContent = f.acc;
+  }
+
+  const busPlayer = stepper({ frames: busFrames, render: renderBus, controls: document.getElementById("bus-controls"), interval: 1600 });
+  busInputs.forEach(el => el.addEventListener("input", () => busPlayer.restart()));
+
+  // ---------- prime factors ----------
+  const primeInput = document.getElementById("prime-n");
+  const SUPERSCRIPT = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  const sup = n => String(n).split("").map(d => SUPERSCRIPT[d]).join("");
+
+  function primeFactors(value) {
+    const powers = new Map();
+    let n = Math.abs(value), factor = 2;
+    while (factor * factor <= n) {
+      while (n % factor === 0) { powers.set(factor, (powers.get(factor) || 0) + 1); n /= factor; }
+      factor++;
+    }
+    if (n > 1) powers.set(n, (powers.get(n) || 0) + 1);
+    return powers;
+  }
+
+  function renderPrimes() {
+    const chips = document.getElementById("prime-chips");
+    const result = document.getElementById("prime-result");
+    const n = Math.floor(Number(primeInput.value));
+    chips.innerHTML = "";
+    if (!Number.isFinite(n) || n < 2 || n > 1e12) {
+      result.textContent = "Enter a whole number from 2 to 10¹².";
+      return;
+    }
+    const powers = primeFactors(n);
+    powers.forEach((power, prime) => {
+      for (let i = 0; i < power; i++) {
+        const span = document.createElement("span");
+        span.className = "factor";
+        span.textContent = prime;
+        chips.appendChild(span);
+      }
+    });
+    const pretty = [...powers].map(([p, k]) => k > 1 ? p + sup(k) : String(p)).join(" × ");
+    const map = "{" + [...powers].map(([p, k]) => `${p}=${k}`).join(", ") + "}";
+    result.textContent = `${n} = ${pretty}   primeFactors(${n}L) = ${map}`;
+  }
+  primeInput.addEventListener("input", renderPrimes);
+  renderPrimes();
+})();
+</script>
+</body>
+</html>

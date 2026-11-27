@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Square Spiral</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  #floor { max-width: 30rem; margin: 0 auto; }
+  #floor .cell.corner:not(.current) { font-weight: 800; box-shadow: inset 0 0 0 2px var(--accent); }
+  .where { display: flex; gap: 0.5rem; align-items: end; }
+  .where .field { flex: 1; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/Numbers.kt">Numbers.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.Spiral</span>
+  <h1 class="reveal">Square Spiral</h1>
+  <p class="lede reveal">Walks the integer grid outward from the origin, ring by ring, as an endless sequence of points.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Ring with side s</b><span>ends on tile s²</span></div>
+    <div class="fact"><b>Tiles per ring</b><span>4 (s − 1)</span></div>
+    <div class="fact"><b>Output</b><span>Sequence&lt;Point2dInt&gt;</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A snail starts on the centre tile of a tiled floor and crawls outward in a square spiral, numbering each tile it reaches: 1, 2, 3, … Where is tile 50, and how many tiles is that from the centre, without moving diagonally?</p>
+  <p>Generating the spiral as a sequence of points answers both: take the 50th point and measure its Manhattan distance.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Tile 1 is the origin.</span></li>
+    <li><span>The rest comes in square rings with sides 3, 5, 7, … A ring with side s holds 4 (s − 1) tiles and ends on tile s², in a corner.</span></li>
+    <li><span>Each ring starts with one step out in the start direction, then s − 2 steps after turning once, then s − 1 steps along each of the other three sides.</span></li>
+    <li><span>The turn decides the winding: <code>LEFT</code> is counter-clockwise, <code>RIGHT</code> clockwise. y grows southward.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: the snail's walk</h2>
+    <div class="stats">
+      <span>tile <b id="st-tile">1</b></span>
+      <span>point <b id="st-point">(0, 0)</b></span>
+      <span>distance <b id="st-dist">0</b></span>
+    </div>
+  </div>
+  <div class="stage"><div class="cells" id="floor" style="--cols: 9" aria-label="9 by 9 floor of numbered tiles"></div></div>
+  <div class="controls" id="walk-controls">
+    <div class="field">
+      <label for="start-dir">Start direction</label>
+      <select id="start-dir">
+        <option value="E" selected>EAST</option>
+        <option value="N">NORTH</option>
+        <option value="W">WEST</option>
+        <option value="S">SOUTH</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="turn">Turn</label>
+      <select id="turn">
+        <option value="L" selected>LEFT (counter-clockwise)</option>
+        <option value="R">RIGHT (clockwise)</option>
+      </select>
+    </div>
+    <div class="where">
+      <div class="field">
+        <label for="find">Where is tile n?</label>
+        <input id="find" type="number" min="1" max="10000000" value="50">
+      </div>
+      <button class="btn ghost" id="find-go" type="button">Find</button>
+    </div>
+    <p class="hint" id="find-result"></p>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>snail</span>
+      <span><i style="background: var(--accent-soft); border-color: var(--accent)"></i>numbered</span>
+      <span><i style="background: var(--surface); border-color: var(--accent); border-width: 2px"></i>ring complete (s²)</span>
+    </div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val tiles = Spiral.generatePoints()                       // (0, 0), (1, 0), (1, -1), (0, -1), …
+
+    val tile50 = tiles.elementAt(49)                          // (4, 3): 4 east, 3 south
+    tile50.manhattan(Point2dInt.ZERO)                         // 7
+
+    tiles.indexOfFirst { it.manhattan(Point2dInt.ZERO) > 3 } + 1   // 13: first tile more than 3 away
+
+    Spiral.generatePoints(Direction.NORTH, Turn.RIGHT)        // clockwise, first step north
+        .take(9)
+        .toList()
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Function</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>Spiral.generatePoints(startDirection, turn)</code></td><td><code>Sequence&lt;Point2dInt&gt;</code></td><td>Endless spiral from (0, 0). Defaults: <code>EAST</code>, <code>LEFT</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>The sequence never ends: always bound it with <code>take</code>, <code>elementAt</code> or <code>first</code>.</li>
+    <li>Reaching tile n walks n points. For one huge n, the ring arithmetic (ring side = smallest odd s with s² ≥ n) is instant.</li>
+    <li>Only an orthogonal start direction gives a square spiral.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2017/Year2017Day03.kt">2017 day 3</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { stepper } = Explainer;
+  const SIZE = 9, HALF = 4, TILES = SIZE * SIZE;
+  const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+  const NAMES = { N: "NORTH", E: "EAST", S: "SOUTH", W: "WEST" };
+  const CLOCKWISE = ["N", "E", "S", "W"];
+  const rotate = (d, turn) => CLOCKWISE[(CLOCKWISE.indexOf(d) + (turn === "R" ? 1 : 3)) % 4];
+
+  // Port of Spiral.generatePoints, tagging each point with the part of the ring it belongs to.
+  function* spiral(start, turn) {
+    let p = [0, 0];
+    yield { p, part: "origin" };
+    const order = [start];
+    for (let i = 0; i < 4; i++) order.push(rotate(order[order.length - 1], turn));
+    for (let side = 3; ; side += 2) {
+      const move = d => { p = [p[0] + DIRS[d][0], p[1] + DIRS[d][1]]; };
+      move(start);
+      yield { p, part: "out", side, dir: start };
+      for (let k = 1; k <= side - 2; k++) { move(order[1]); yield { p, part: "side", side, dir: order[1], k, of: side - 2, sideNo: 1 }; }
+      for (let i = 2; i <= 4; i++) {
+        for (let k = 1; k <= side - 1; k++) { move(order[i]); yield { p, part: "side", side, dir: order[i], k, of: side - 1, sideNo: i }; }
+      }
+    }
+  }
+
+  const fmtP = p => `(${p[0]}, ${p[1]})`;
+  const dist = p => Math.abs(p[0]) + Math.abs(p[1]);
+
+  function describe(n, t, turn) {
+    const where = `${fmtP(t.p)}, ${dist(t.p)} from the centre.`;
+    if (t.part === "origin") return `Tile 1 is the centre ${fmtP(t.p)}. The snail starts here.`;
+    if (t.part === "out") {
+      return `Tile ${n}: one step ${NAMES[t.dir]}, out of the ${t.side - 2}×${t.side - 2} square, to start the ${t.side}×${t.side} ring. ${where}`;
+    }
+    if (n === t.side * t.side) return `Tile ${n} = ${t.side}²: the ${t.side}×${t.side} ring is complete, ending in a corner. ${where}`;
+    const corner = t.k === t.of ? ` Corner: turn ${turn === "L" ? "left" : "right"}.` : "";
+    const sideName = ["", "first (short) side", "second side", "third side", "fourth side"][t.sideNo];
+    return `Tile ${n}: ${NAMES[t.dir]}, step ${t.k} of ${t.of} along the ${sideName}.${corner} ${where}`;
+  }
+
+  const startSel = document.getElementById("start-dir");
+  const turnSel = document.getElementById("turn");
+
+  function frames() {
+    const out = [];
+    const walked = [];
+    let n = 0;
+    for (const t of spiral(startSel.value, turnSel.value)) {
+      n++;
+      walked.push(t.p);
+      out.push({ n, p: t.p, walked: walked.slice(), text: describe(n, t, turnSel.value) });
+      if (n >= TILES) break;
+    }
+    return out;
+  }
+
+  // ---------- the floor ----------
+  const floor = document.getElementById("floor");
+  const cells = [];
+  for (let i = 0; i < TILES; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    floor.appendChild(cell);
+    cells.push(cell);
+  }
+  const cellAt = p => cells[(p[1] + HALF) * SIZE + (p[0] + HALF)];
+  const isOddSquare = n => { const s = Math.round(Math.sqrt(n)); return s * s === n && s % 2 === 1 && n > 1; };
+
+  function render(f) {
+    cells.forEach(c => { c.className = "cell"; c.textContent = ""; });
+    f.walked.forEach((p, i) => {
+      const c = cellAt(p);
+      c.textContent = i + 1;
+      c.classList.add("seen");
+      if (isOddSquare(i + 1)) c.classList.add("corner");
+    });
+    cellAt(f.p).classList.add("current");
+    document.getElementById("st-tile").textContent = f.n;
+    document.getElementById("st-point").textContent = fmtP(f.p);
+    document.getElementById("st-dist").textContent = dist(f.p);
+  }
+
+  // Opens with the 5×5 square done, so the pattern is visible at rest.
+  const player = stepper({ frames, render, controls: document.getElementById("walk-controls"), interval: 450, start: 24 });
+
+  // ---------- where is tile n? ----------
+  const findInput = document.getElementById("find");
+  const findResult = document.getElementById("find-result");
+  function find() {
+    const n = Math.floor(Number(findInput.value));
+    if (!(n >= 1 && n <= 10000000)) { findResult.textContent = "Enter a tile number from 1 to 10,000,000."; return; }
+    let i = 0, point;
+    for (const t of spiral(startSel.value, turnSel.value)) { if (++i === n) { point = t.p; break; } }
+    const side = Math.ceil(Math.sqrt(n)) % 2 === 0 ? Math.ceil(Math.sqrt(n)) + 1 : Math.ceil(Math.sqrt(n));
+    findResult.textContent = n === 1 ? "Tile 1 is the centre (0, 0)." : `Tile ${n.toLocaleString("en-US")} is at ${fmtP(point)}, ${dist(point)} tiles from the centre, on the ${side}×${side} ring.` +
+      (n <= TILES ? " Shown on the floor." : " That's beyond the drawn floor.");
+    if (n <= TILES) player.restart(n - 1);
+  }
+  document.getElementById("find-go").addEventListener("click", find);
+  findInput.addEventListener("keydown", e => { if (e.key === "Enter") find(); });
+  [startSel, turnSel].forEach(s => s.addEventListener("change", () => { player.restart(24); findResult.textContent = ""; }));
+})();
+</script>
+</body>
+</html>

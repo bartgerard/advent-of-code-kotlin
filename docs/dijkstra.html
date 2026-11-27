@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dijkstra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  :root { --road: #f3f1ea; --grass: #cfe8c6; --mud: #d9b98f; --water: #7fb3d9; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --road: #2a302d; --grass: #2f4a2b; --mud: #5a4329; --water: #234a66; }
+  }
+  :root[data-theme="dark"] { --road: #2a302d; --grass: #2f4a2b; --mud: #5a4329; --water: #234a66; }
+  .cell.t-road { background: var(--road); }
+  .cell.t-grass { background: var(--grass); }
+  .cell.t-mud { background: var(--mud); }
+  .cell.t-water { background: var(--water); border-color: var(--water); }
+  .cell.settled { border: 2px solid var(--accent); }
+  .cell.queued { border: 2px dashed var(--mark); }
+  .cell.current { background: var(--mark); border-color: var(--mark); color: var(--surface); }
+  .cell.route { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .cell.alt { box-shadow: inset 0 0 0 3px var(--accent); }
+  .cell.endpoint { outline: 2px solid var(--fg); outline-offset: -4px; }
+  .pq { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; font: 400 0.8rem var(--font-mono); font-variant-numeric: tabular-nums; }
+  .pq li { display: flex; justify-content: space-between; padding: 0.1rem 0.4rem; border-radius: 4px; }
+  .pq li:first-child { background: var(--mark-soft); color: var(--mark); font-weight: 600; }
+  .pq li.stale { text-decoration: line-through; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/algorithm/dijkstra/Dijkstra.kt">Dijkstra.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.algorithm.dijkstra</span>
+  <h1 class="reveal">Dijkstra</h1>
+  <p class="lede reveal">Finds the cheapest route when steps have different, non-negative costs.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>cheapest route?</span></div>
+    <div class="fact"><b>Cost</b><span>O(E log V)</span></div>
+    <div class="fact"><b>Data structure</b><span>priority queue</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A hiker crosses a map of road, grass and mud. A road square takes 1 minute, grass 2, mud 5, and water can't be crossed. What is the quickest way from S to G?</p>
+  <p>The route with the fewest squares is not always the quickest: a detour over road can beat a straight line through mud.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Put the start in a priority queue with cost 0.</span></li>
+    <li><span>Take the <strong>cheapest</strong> entry. If its square is already settled, skip it: a cheaper entry got there first.</span></li>
+    <li><span>Settle the square: its cost is now final. If it's the goal, stop.</span></li>
+    <li><span>For each neighbour, cost = this cost + cost of entering the neighbour. If that beats the best known cost, record it and add it to the queue.</span></li>
+  </ol>
+  <p>Because the cheapest entry always comes out first and costs never go negative, nothing found later can beat a settled cost.</p>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: a hike</h2>
+    <div class="stats"><span>settled <b id="d-settled">0</b></span><span>queue <b id="d-queue">1</b></span><span>cost to G <b id="d-goal">?</b></span></div>
+  </div>
+  <div class="stage">
+    <div class="cells" id="grid" style="--cols: 10"></div>
+  </div>
+  <div class="controls">
+    <div class="field">
+      <span class="label" id="tool-label">Click paints</span>
+      <div class="chips" role="group" aria-labelledby="tool-label" id="tools"></div>
+    </div>
+    <p class="hint">Here a square's cost is paid on entering it, so the first time a square is reached is already its cheapest. When the cost depends on the move (turning, slopes), a square can be improved later and its older queue entry becomes stale.</p>
+    <label class="hint"><input type="checkbox" id="all-routes"> At the end, outline every cheapest route (<code>findShortestPaths</code>)</label>
+    <div class="legend">
+      <span><i style="background: var(--road)"></i>road 1</span>
+      <span><i style="background: var(--grass)"></i>grass 2</span>
+      <span><i style="background: var(--mud)"></i>mud 5</span>
+      <span><i style="background: var(--water)"></i>water: no</span>
+      <span><i style="background: var(--mark)"></i>taken</span>
+      <span><i style="border: 2px dashed var(--mark)"></i>in queue</span>
+      <span><i style="border: 2px solid var(--accent)"></i>settled</span>
+    </div>
+    <div id="d-player"></div>
+    <div><span class="label">Priority queue (cheapest first)</span><ul class="pq" id="pq"></ul></div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val map = CharGrid(input)                         // '.' road, ',' grass, '~' mud, '#' water
+    val minutes = mapOf('.' to 1L, ',' to 2L, '~' to 5L)
+
+    val hike = Dijkstra.findShortestPath(
+        start = map.findAll('S').first(),
+        isEnd = { map.at(it) == 'G' },
+        neighbors = { _, p -> map.neighbours(p) },
+        costFunction = { _, next -> minutes[map.at(next)] },   // null: water, not walkable
+    )
+
+    hike.cost()        // total minutes
+    hike.fullPath()    // S .. G
+  </code></pre>
+  <p>Unknown characters such as <code>S</code> and <code>G</code> map to <code>null</code> in this sketch; give them a cost in a real map.</p>
+  <h3>Every cheapest route</h3>
+  <pre><code class="kotlin">
+    val all = Dijkstra.findShortestPaths(start, isEnd, { p -> map.neighbours(p) }) { _, next -> minutes[map.at(next)] }
+
+    all.cost()        // same total
+    all.vertices()    // every square on any cheapest route
+  </code></pre>
+  <h3>State in the vertex</h3>
+  <p>A vertex can be any value, so it can carry more than a position: facing direction, keys held, time. <code>neighbors</code> also receives the <code>Path</code> so far, to look at how you arrived.</p>
+  <pre><code class="kotlin">
+    data class Walker(val at: Point2dInt, val facing: Direction)
+
+    Dijkstra.findShortestPath(Walker(start, Direction.EAST), { it.at == goal }, { _, w -> w.moves() }) { a, b ->
+        if (a.facing == b.facing) 1L else 10L     // turning is slow
+    }
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>findShortestPath(start, isEnd, neighbors, costFunction)</code></td><td><code>Solution</code></td><td>One cheapest route. <code>costFunction</code> defaults to 1; <code>null</code> blocks the step.</td></tr>
+        <tr><td><code>findShortestPaths(...)</code></td><td><code>Solutions</code></td><td>All cheapest routes at once.</td></tr>
+        <tr><td><code>Solution.cost()</code></td><td><code>Long</code></td><td>Total cost; <code>Long.MAX_VALUE</code> if unreachable.</td></tr>
+        <tr><td><code>Solution.fullPath()</code></td><td><code>List&lt;E&gt;</code></td><td>Start to goal.</td></tr>
+        <tr><td><code>Solution.destination</code></td><td><code>E?</code></td><td>The goal reached, or <code>null</code>.</td></tr>
+        <tr><td><code>Solutions.vertices()</code></td><td><code>Set&lt;E&gt;</code></td><td>Every vertex on some cheapest route.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Costs must be ≥ 0. Negative costs break the "settled is final" rule.</li>
+    <li>With every cost 1, <a href="bfs.html">BFS</a> gives the same answer with less work.</li>
+    <li>Big state spaces (position × direction × time …) can be slow; keep the vertex small.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2021/Year2021Day15.kt">2021 day 15</a></li>
+    <li><a href="../src/main/kotlin/aock2022/Year2022Day12.kt">2022 day 12</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day16.kt">2024 day 16</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day18.kt">2024 day 18</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day20.kt">2024 day 20</a></li>
+    <li><a href="../src/main/kotlin/aock2025/Year2025Day10.kt">2025 day 10</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { stepper } = Explainer;
+  const W = 10, H = 6;
+  const MAP = [
+    "S,,~~~~,,.",
+    ".,#~~~,,,.",
+    ".,#,,,#,,.",
+    ".,#,#,#,~.",
+    ".,,,#,,,~.",
+    "....#.,,~G",
+  ];
+  const TERRAIN = { ".": "road", ",": "grass", "~": "mud", "#": "water" };
+  const COST = { road: 1, grass: 2, mud: 5, water: null };
+  let terrain = MAP.map(row => [...row].map(ch => TERRAIN[ch] || "road"));
+  let start = [0, 0], goal = [9, 5], tool = "mud";
+
+  const k = (x, y) => `${x},${y}`;
+  const label = (x, y) => `(${x}, ${y})`;
+  const isStart = (x, y) => x === start[0] && y === start[1];
+  const isGoal = (x, y) => x === goal[0] && y === goal[1];
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const neighbours = (x, y) => DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < H);
+
+  // Cheapest cost from every square to the goal, used only to outline all cheapest routes.
+  function costsToGoal() {
+    const rev = new Map([[k(...goal), 0]]), queue = [[0, ...goal]], done = new Set();
+    while (queue.length) {
+      queue.sort((a, b) => a[0] - b[0]);
+      const [c, x, y] = queue.shift();
+      if (done.has(k(x, y))) continue;
+      done.add(k(x, y));
+      const enter = COST[terrain[y][x]];
+      if (enter === null) continue;
+      for (const [nx, ny] of neighbours(x, y)) {
+        const nc = c + enter;
+        if (nc < (rev.get(k(nx, ny)) ?? Infinity)) { rev.set(k(nx, ny), nc); queue.push([nc, nx, ny]); }
+      }
+    }
+    return rev;
+  }
+
+  // Mirrors Dijkstra.findShortestPath.
+  function frames() {
+    const best = new Map([[k(...start), 0]]), from = new Map(), settled = new Set();
+    let seq = 0;
+    const queue = [{ x: start[0], y: start[1], cost: 0, seq: seq++ }];
+    const order = () => queue.sort((a, b) => a.cost - b.cost || a.seq - b.seq);
+    const snap = extra => ({ best: new Map(best), settled: new Set(settled), queue: order().map(e => ({ ...e })), route: [], ...extra });
+    const out = [snap({ html: `Start at S ${label(...start)} with cost 0. It's the only entry in the queue.` })];
+
+    while (queue.length) {
+      order();
+      const e = queue.shift();
+      const here = k(e.x, e.y);
+      if (settled.has(here)) {
+        out.push(snap({ current: [e.x, e.y], html: `Take ${label(e.x, e.y)} at cost ${e.cost}, but it was already settled at ${best.get(here)}. A stale entry: skip it.` }));
+        continue;
+      }
+      settled.add(here);
+      if (isGoal(e.x, e.y)) {
+        const route = [here];
+        while (from.has(route[0])) route.unshift(from.get(route[0]));
+        out.push(snap({ current: [e.x, e.y], html: `Take G ${label(e.x, e.y)} at cost ${e.cost}. It's the goal: the quickest hike takes <b>${e.cost} minutes</b>.` }));
+        out.push(snap({ route, final: true, html: `Following each square back to the square it was reached from gives the route: ${route.length - 1} steps, ${e.cost} minutes. <code>fullPath()</code> returns this.` }));
+        return out;
+      }
+      const notes = [];
+      for (const [nx, ny] of neighbours(e.x, e.y)) {
+        const nk = k(nx, ny), t = terrain[ny][nx];
+        if (settled.has(nk)) continue;
+        const enter = COST[t];
+        if (enter === null) { notes.push(`${label(nx, ny)} is water, skipped`); continue; }
+        const cost = e.cost + enter;
+        const old = best.get(nk);
+        if (old === undefined || cost < old) {
+          best.set(nk, cost); from.set(nk, here);
+          queue.push({ x: nx, y: ny, cost, seq: seq++ });
+          notes.push(`${label(nx, ny)} ${t} +${enter} = <b>${cost}</b>${old === undefined ? "" : ` (better than ${old})`}, queued`);
+        } else {
+          notes.push(`${label(nx, ny)} ${t} +${enter} = ${cost}, not better than ${old}`);
+        }
+      }
+      out.push(snap({
+        current: [e.x, e.y],
+        html: `Take ${label(e.x, e.y)}, the cheapest at <b>${e.cost}</b>. Settled. ` + (notes.length ? notes.join("; ") + "." : "No unsettled neighbours."),
+      }));
+    }
+    out.push(snap({ html: `The queue is empty and G was never reached. <code>destination</code> is null and <code>cost()</code> is Long.MAX_VALUE.` }));
+    return out;
+  }
+
+  const grid = document.getElementById("grid");
+  const allRoutes = document.getElementById("all-routes");
+
+  function render(f) {
+    const queued = new Set(f.queue.map(e => k(e.x, e.y)));
+    const onSomeRoute = f.final && allRoutes.checked ? allCheapest(f.best.get(k(...goal)), costsToGoal()) : new Set();
+    grid.innerHTML = "";
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const sq = k(x, y);
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = `cell t-${terrain[y][x]}`;
+      cell.setAttribute("aria-label", `${label(x, y)} ${terrain[y][x]}`);
+      if (isStart(x, y) || isGoal(x, y)) cell.classList.add("endpoint");
+      if (f.route.includes(sq)) cell.classList.add("route");
+      else if (f.current && f.current[0] === x && f.current[1] === y) cell.classList.add("current");
+      else if (f.settled.has(sq)) cell.classList.add("settled");
+      else if (queued.has(sq)) cell.classList.add("queued");
+      if (onSomeRoute.has(sq) && !f.route.includes(sq)) cell.classList.add("alt");
+      cell.textContent = isStart(x, y) ? "S" : isGoal(x, y) && !f.best.has(sq) ? "G" : f.best.has(sq) ? f.best.get(sq) : "";
+      cell.addEventListener("click", () => paint(x, y));
+      grid.appendChild(cell);
+    }
+    document.getElementById("d-settled").textContent = f.settled.size;
+    document.getElementById("d-queue").textContent = f.queue.length;
+    document.getElementById("d-goal").textContent = f.settled.has(k(...goal)) ? f.best.get(k(...goal)) : "?";
+    const pq = document.getElementById("pq");
+    pq.innerHTML = "";
+    f.queue.slice(0, 8).forEach(e => {
+      const li = document.createElement("li");
+      if (f.settled.has(k(e.x, e.y))) li.className = "stale";
+      li.innerHTML = `<span>${label(e.x, e.y)}</span><span>${e.cost}</span>`;
+      pq.appendChild(li);
+    });
+    if (f.queue.length > 8) { const li = document.createElement("li"); li.textContent = `… ${f.queue.length - 8} more`; pq.appendChild(li); }
+    if (!f.queue.length) { const li = document.createElement("li"); li.textContent = "empty"; pq.appendChild(li); }
+  }
+
+  // Squares on any cheapest route, like Solutions.vertices(): cost from start + cost to goal == total.
+  function allCheapest(total, rev) {
+    const fwd = new Map([[k(...start), 0]]), queue = [[0, ...start]], done = new Set();
+    while (queue.length) {
+      queue.sort((a, b) => a[0] - b[0]);
+      const [c, x, y] = queue.shift();
+      if (done.has(k(x, y))) continue;
+      done.add(k(x, y));
+      for (const [nx, ny] of neighbours(x, y)) {
+        const enter = COST[terrain[ny][nx]];
+        if (enter === null) continue;
+        if (c + enter < (fwd.get(k(nx, ny)) ?? Infinity)) { fwd.set(k(nx, ny), c + enter); queue.push([c + enter, nx, ny]); }
+      }
+    }
+    const result = new Set();
+    for (const [sq, c] of fwd) if (c + (rev.get(sq) ?? Infinity) === total) result.add(sq);
+    return result;
+  }
+
+  const TOOLS = ["road", "grass", "mud", "water", "start", "goal"];
+  const tools = document.getElementById("tools");
+  TOOLS.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = t; b.id = "tool-" + t;
+    b.setAttribute("aria-pressed", String(t === tool));
+    b.addEventListener("click", () => { tool = t; tools.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === b))); });
+    tools.appendChild(b);
+  });
+
+  function paint(x, y) {
+    if (tool === "start") { start = [x, y]; if (terrain[y][x] === "water") terrain[y][x] = "road"; }
+    else if (tool === "goal") { goal = [x, y]; if (terrain[y][x] === "water") terrain[y][x] = "road"; }
+    else if (!(tool === "water" && (isStart(x, y) || isGoal(x, y)))) terrain[y][x] = tool;
+    player.restart();
+  }
+
+  const player = stepper({ frames, render, controls: document.getElementById("d-player"), interval: 900 });
+  allRoutes.addEventListener("change", () => player.redraw());
+})();
+</script>
+</body>
+</html>

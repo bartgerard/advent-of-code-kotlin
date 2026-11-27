@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interconnected Groups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/Network.kt">Network.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.Network</span>
+  <h1 class="reveal">Interconnected Groups</h1>
+  <p class="lede reveal">Finds sets of nodes where every node is linked to every other: triangles, and larger groups grown greedily.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Graph term</b><span>clique</span></div>
+    <div class="fact"><b>Triangles</b><span>O(n · d²)</span></div>
+    <div class="fact"><b>Groups</b><span>greedy, per node</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>Eight people and who is friends with whom. Which trios are all friends with each other? What's the largest group in which everybody knows everybody?</p>
+  <p>Checking every subset is exponential. Looking only at each person's own friends keeps it small.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span><strong>Triangles:</strong> for each person, take every pair of their friends. If that pair are friends too, the three form a triangle.</span></li>
+    <li><span>Each triangle is found from all three corners; collecting them in a <code>Set</code> keeps one.</span></li>
+    <li><span><strong>Groups:</strong> start with one person. Go through their friends in order and add a friend only if they know everyone already in the group.</span></li>
+    <li><span>Do that from every person and keep the largest group.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step</h2>
+    <div class="stats" id="walk-stats"></div>
+  </div>
+  <div class="stage"><svg id="net" viewBox="0 0 640 360" role="img" aria-label="Friendship network"></svg></div>
+  <div class="controls" id="walk-controls">
+    <div class="field">
+      <span class="label" id="lbl-mode">find</span>
+      <div class="chips" id="mode" role="group" aria-labelledby="lbl-mode">
+        <button type="button" class="chip" id="mode-groups" aria-pressed="true">group from…</button>
+        <button type="button" class="chip" id="mode-triangles" aria-pressed="false">all triangles</button>
+      </div>
+    </div>
+    <div class="field" id="start-field">
+      <span class="label" id="lbl-start">start person</span>
+      <div class="chips" id="start" role="group" aria-labelledby="lbl-start"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>in group / triangle</span>
+      <span><i style="background: var(--surface); border-color: var(--mark); border-width: 2px"></i>being checked</span>
+      <span><i style="background: var(--mark-soft); border-color: var(--mark); border-style: dashed"></i>missing link</span>
+    </div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val friendships = listOf(
+        "Dee" to "Eve", "Ana" to "Ben", "Ana" to "Cy", "Ana" to "Dee", "Ben" to "Cy",
+        "Ben" to "Dee", "Cy" to "Dee", "Eve" to "Finn", "Dee" to "Finn", "Finn" to "Gus",
+        "Gus" to "Hana", "Hana" to "Finn", "Ben" to "Eve",
+    ).map { Connection(it) }.toSet()
+
+    val network = Network.ofBidirectional(friendships)
+
+    network.interconnectedNodes().size                  // 7 triangles
+    network.interconnectedGroups().maxBy { it.size }    // [Ana, Ben, Cy, Dee]
+  </code></pre>
+  <p><code>ofBidirectional</code> adds the reverse of every connection. Use <code>Network.of</code> when links only go one way.</p>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>Network.ofBidirectional(connections)</code></td><td><code>Network&lt;T&gt;</code></td><td>Links in both directions.</td></tr>
+        <tr><td><code>Network.of(connections)</code></td><td><code>Network&lt;T&gt;</code></td><td>Links as given.</td></tr>
+        <tr><td><code>connectionsByNode</code></td><td><code>Map&lt;T, Set&lt;T&gt;&gt;</code></td><td>Neighbours of each node.</td></tr>
+        <tr><td><code>interconnectedNodes()</code></td><td><code>Set&lt;Set&lt;T&gt;&gt;</code></td><td>All triangles.</td></tr>
+        <tr><td><code>interconnectedGroups()</code></td><td><code>Set&lt;Set&lt;T&gt;&gt;</code></td><td>One greedy group per node.</td></tr>
+        <tr><td><code>Connection(a, b)</code> / <code>Connection(pair)</code></td><td></td><td>One directed link.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>A greedy group can't grow any further, but it isn't always the largest one. It depends on the order of the friends; in the demo, starting from Dee finds a trio while Dee is part of a group of four.</li>
+    <li>Taking the best over all start nodes works well on sparse graphs, but the largest group is still not guaranteed. An exact answer needs Bron–Kerbosch.</li>
+    <li>Triangles cost O(d²) per node, so very high-degree nodes get slow.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day23.kt">2024 day 23</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const EDGES = [["Dee", "Eve"], ["Ana", "Ben"], ["Ana", "Cy"], ["Ana", "Dee"], ["Ben", "Cy"], ["Ben", "Dee"], ["Cy", "Dee"],
+                 ["Eve", "Finn"], ["Dee", "Finn"], ["Finn", "Gus"], ["Gus", "Hana"], ["Hana", "Finn"], ["Ben", "Eve"]];
+  const POS = {
+    Ana: [80, 70], Ben: [250, 60], Cy: [80, 280], Dee: [250, 270],
+    Eve: [400, 150], Finn: [420, 290], Gus: [570, 210], Hana: [570, 320],
+  };
+  const PEOPLE = Object.keys(POS);
+
+  // Same neighbour order as Network.ofBidirectional on this insertion-ordered set.
+  const friends = new Map(PEOPLE.map(p => [p, []]));
+  const order = [];
+  EDGES.forEach(([a, b]) => { order.push([a, b], [b, a]); });
+  const byFirst = new Map();
+  order.forEach(([a, b]) => { if (!byFirst.has(a)) byFirst.set(a, []); if (!byFirst.get(a).includes(b)) byFirst.get(a).push(b); });
+  byFirst.forEach((list, p) => friends.set(p, list));
+  const linked = (a, b) => friends.get(a).includes(b);
+  const key = (...xs) => [...xs].sort().join("-");
+
+  let mode = "groups", start = "Dee";
+
+  function groupFrames() {
+    const group = [start];
+    const frames = [{
+      group: group.slice(),
+      html: `Start with <b>${start}</b>. Friends to try, in order: ${friends.get(start).join(", ")}.`,
+    }];
+    for (const candidate of friends.get(start)) {
+      const missing = group.filter(m => !linked(candidate, m));
+      if (!missing.length) {
+        group.push(candidate);
+        frames.push({ group: group.slice(), candidate, checked: group.slice(0, -1), added: true,
+          html: `<b>${candidate}</b> knows everyone in the group. Add: {${group.join(", ")}}.` });
+      } else {
+        frames.push({ group: group.slice(), candidate, checked: group, missing,
+          html: `<b>${candidate}</b> doesn't know ${missing.join(" or ")}. Skip.` });
+      }
+    }
+    const best = largestWith(start);
+    frames.push({ group: group.slice(), done: true,
+      html: `Done: {${group.join(", ")}}, ${group.length} people. ` +
+            (group.length < best.length
+              ? `But {${best.join(", ")}} also includes ${start} and is larger: adding ${group[1]} first blocked it.`
+              : `No larger group includes ${start}.`) });
+    return frames;
+  }
+
+  // Exact answer for comparison: the largest clique containing p, by trying every subset of p's friends.
+  function largestWith(p) {
+    const list = friends.get(p);
+    let best = [p];
+    for (let mask = 1; mask < 1 << list.length; mask++) {
+      const members = [p, ...list.filter((_, i) => mask & (1 << i))];
+      const clique = members.every((a, i) => members.slice(i + 1).every(b => linked(a, b)));
+      if (clique && members.length > best.length) best = members;
+    }
+    return best;
+  }
+
+  function triangleFrames() {
+    const found = [];
+    const frames = [{ triangles: [], html: "For each person, check every pair of their friends." }];
+    for (const p of PEOPLE) {
+      const list = friends.get(p);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], b = list[j], k = key(p, a, b);
+          if (linked(a, b)) {
+            const isNew = !found.includes(k);
+            if (isNew) found.push(k);
+            frames.push({ triangles: found.slice(), current: [p, a, b], html: isNew
+              ? `${p}: friends ${a} and ${b} know each other. New triangle {${[p, a, b].sort().join(", ")}}.`
+              : `${p}: ${a} and ${b} know each other, but this triangle is already in the set.` });
+          } else {
+            frames.push({ triangles: found.slice(), current: [p, a, b], missing: [a, b],
+              html: `${p}: friends ${a} and ${b} don't know each other. No triangle.` });
+          }
+        }
+      }
+    }
+    frames.push({ triangles: found.slice(), html: `${found.length} triangles. Each was seen from all three corners.` });
+    return frames;
+  }
+
+  const net = document.getElementById("net");
+  const stats = document.getElementById("walk-stats");
+
+  function render(frame) {
+    const c = { accent: cssVar("--accent"), soft: cssVar("--accent-soft"), mark: cssVar("--mark"), markSoft: cssVar("--mark-soft"),
+                fg: cssVar("--fg"), surface: cssVar("--surface"), muted: cssVar("--muted"), line: cssVar("--line"), mono: cssVar("--font-mono") };
+    net.innerHTML = "";
+    const inGroup = new Set(frame.group || []);
+    const current = new Set(frame.current || (frame.candidate ? [frame.candidate] : []));
+
+    (frame.triangles || []).forEach(k => {
+      const pts = k.split("-").map(p => POS[p].join(",")).join(" ");
+      svg("polygon", { points: pts, fill: c.soft, stroke: "none" }, net);
+    });
+    if (frame.current && !frame.missing) {
+      svg("polygon", { points: frame.current.map(p => POS[p].join(",")).join(" "), fill: c.accent, opacity: 0.25 }, net);
+    }
+
+    const strong = new Set();
+    if (mode === "groups") {
+      const g = [...inGroup];
+      g.forEach(a => g.forEach(b => { if (a < b) strong.add(key(a, b)); }));
+      if (frame.candidate && frame.checked) frame.checked.forEach(m => { if (linked(frame.candidate, m)) strong.add(key(frame.candidate, m)); });
+    } else if (frame.current) {
+      const [p, a, b] = frame.current;
+      strong.add(key(p, a)); strong.add(key(p, b));
+      if (!frame.missing) strong.add(key(a, b));
+    }
+    EDGES.forEach(([a, b]) => {
+      const s = strong.has(key(a, b));
+      svg("line", { x1: POS[a][0], y1: POS[a][1], x2: POS[b][0], y2: POS[b][1], stroke: s ? c.accent : c.line, "stroke-width": s ? 3.5 : 1.5 }, net);
+    });
+    // missing links: dashed
+    const missingPairs = mode === "groups"
+      ? (frame.missing || []).map(m => [frame.candidate, m])
+      : frame.missing ? [frame.missing] : [];
+    missingPairs.forEach(([a, b]) => svg("line", {
+      x1: POS[a][0], y1: POS[a][1], x2: POS[b][0], y2: POS[b][1], stroke: c.mark, "stroke-width": 2.5, "stroke-dasharray": "6 5",
+    }, net));
+
+    PEOPLE.forEach(p => {
+      const [x, y] = POS[p];
+      const member = mode === "groups" ? inGroup.has(p) : false;
+      const hot = current.has(p);
+      svg("circle", {
+        cx: x, cy: y, r: 24, fill: member ? c.accent : c.surface,
+        stroke: hot ? c.mark : member ? c.accent : c.muted, "stroke-width": hot ? 3 : 1.5, class: hot ? "pulse" : "",
+      }, net);
+      svg("text", { x, y: y + 4.5, "text-anchor": "middle", "font-family": c.mono, "font-size": 12, "font-weight": 600, fill: member ? c.surface : c.fg }, net)
+        .textContent = p;
+    });
+
+    stats.innerHTML = mode === "groups"
+      ? `<span>group size <b>${inGroup.size}</b></span>`
+      : `<span>triangles <b>${(frame.triangles || []).length}</b></span>`;
+  }
+
+  const player = stepper({
+    frames: () => mode === "groups" ? groupFrames() : triangleFrames(),
+    render, controls: document.getElementById("walk-controls"), interval: 1100,
+  });
+
+  const startBox = document.getElementById("start");
+  const syncStart = () => startBox.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", String(ch.textContent === start)));
+  PEOPLE.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = p; b.id = "start-" + p;
+    b.addEventListener("click", () => { start = p; syncStart(); player.restart(); });
+    startBox.appendChild(b);
+  });
+  syncStart();
+
+  const setMode = m => {
+    mode = m;
+    document.getElementById("mode-groups").setAttribute("aria-pressed", String(m === "groups"));
+    document.getElementById("mode-triangles").setAttribute("aria-pressed", String(m === "triangles"));
+    document.getElementById("start-field").hidden = m !== "groups";
+    player.restart();
+  };
+  document.getElementById("mode-groups").addEventListener("click", () => setMode("groups"));
+  document.getElementById("mode-triangles").addEventListener("click", () => setMode("triangles"));
+})();
+</script>
+</body>
+</html>

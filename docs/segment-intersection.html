@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Segment Intersection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  #roads { touch-action: none; cursor: crosshair; }
+  #roads:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
+  .handle { cursor: grab; }
+  .readout { font: 400 0.82rem/1.7 var(--font-mono); white-space: pre; overflow-x: auto; margin: 0; background: var(--bg); border-radius: 8px; padding: 0.6rem 0.75rem; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/geometry2d/LineSegment2dInt.kt">LineSegment2dInt.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.geometry2d</span>
+  <h1 class="reveal">Segment Intersection</h1>
+  <p class="lede reveal">Finds where two straight segments on an integer grid meet, and which grid points they share.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Core tool</b><span>cross product</span></div>
+    <div class="fact"><b>Arithmetic</b><span>exact integers</span></div>
+    <div class="fact"><b>Cost</b><span>O(1), O(n) if parallel</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>Two straight roads cross a city of square blocks. Lamp posts stand only on street corners, at whole-number coordinates. Is there a corner where both roads meet? If the roads run on top of each other, which corners do they share?</p>
+  <p>A plain line intersection gives a decimal point. Rounding it hides the cases where the roads cross between corners.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Take the directions d1 = p2 − p1 and d2 = q2 − q1.</span></li>
+    <li><span>Their cross product d1 × d2 = d1.x · d2.y − d1.y · d2.x is 0 exactly when the roads are parallel.</span></li>
+    <li><span>Not parallel: the crossing is t = ((q1 − p1) × d2) / (d1 × d2) of the way along the first road. Keep everything as integer numerators over that one denominator.</span></li>
+    <li><span>The crossing is a grid point only if both coordinate numerators divide evenly. It counts only inside both segments.</span></li>
+    <li><span>Parallel: step along the first road's grid points, d1 / gcd(|d1.x|, |d1.y|) at a time, and keep the ones on the second road.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="roads-title">
+  <div class="demo-head">
+    <h2 id="roads-title">Step by step: two roads</h2>
+    <div class="stats"><span>d1 × d2 <b id="roads-cross">−100</b></span></div>
+  </div>
+  <div class="stage">
+    <svg id="roads" viewBox="0 0 520 520" tabindex="0" role="img" aria-label="Two road segments on a grid; drag the end points or use the arrow keys"></svg>
+  </div>
+  <div class="controls" id="roads-controls">
+    <div class="field">
+      <span class="label" id="preset-label">Presets</span>
+      <div class="chips" id="presets" role="group" aria-labelledby="preset-label"></div>
+    </div>
+    <div class="field">
+      <span class="label" id="handle-label">Move with arrow keys</span>
+      <div class="chips" id="handles" role="group" aria-labelledby="handle-label"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>road A (p)</span>
+      <span><i style="background: var(--mark)"></i>road B (q)</span>
+      <span><i style="background: var(--fg)"></i>shared grid point</span>
+    </div>
+  </div>
+</section>
+
+<section class="column">
+  <p class="label">The three functions for the roads above</p>
+  <pre class="readout" id="roads-readout" aria-live="polite"></pre>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val avenue = LineSegment2dInt(Point2dInt(1, 1), Point2dInt(11, 6))
+    val street = LineSegment2dInt(Point2dInt(5, 8), Point2dInt(9, 0))
+    avenue.intersectDiscrete(street)        // [(7, 4)]
+    avenue.intersectWithinSegment(street)   // (7, 4)
+
+    // Same direction, partly overlapping: every shared corner
+    val lane = LineSegment2dInt(Point2dInt(5, 3), Point2dInt(13, 7))
+    avenue.intersectDiscrete(lane)          // [(5, 3), (7, 4), (9, 5), (11, 6)]
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>intersectDiscrete(other)</code></td><td><code>List&lt;Point2dInt&gt;</code></td><td>Every grid point on both segments. Exact.</td></tr>
+        <tr><td><code>intersectWithinSegment(other)</code></td><td><code>Point2dInt?</code></td><td><code>intersect</code>, if inside both bounding boxes.</td></tr>
+        <tr><td><code>intersect(other)</code></td><td><code>Point2dInt?</code></td><td>Crossing of the infinite lines, rounded toward zero; <code>null</code> if parallel.</td></tr>
+        <tr><td><code>contains(p)</code></td><td><code>Boolean</code></td><td>p inside the bounding box.</td></tr>
+        <tr><td><code>toLinearEquation()</code></td><td><code>LinearEquation2d</code></td><td>The line a·x + b·y + c = 0.</td></tr>
+        <tr><td><code>slope()</code> / <code>yIntercept()</code></td><td><code>Double</code></td><td>Line as y = m·x + y0.</td></tr>
+        <tr><td><code>length()</code> / <code>isVertical()</code></td><td></td><td>Manhattan length; vertical check.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li><code>intersect</code> works in doubles and truncates. Try the "between corners" preset: it returns a point on neither road.</li>
+    <li><code>contains</code> checks the bounding box only, not whether the point lies on the line.</li>
+    <li>Overlapping parallel segments give <code>null</code> from <code>intersect</code>; use <code>intersectDiscrete</code>.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2019/Year2019Day03.kt">2019 day 3</a></li>
+    <li><a href="../src/main/kotlin/aock2021/Year2021Day05.kt">2021 day 5</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const SIZE = 13;                     // grid 0..12
+  const PRESETS = {
+    "on a corner": [[1, 1], [11, 6], [5, 8], [9, 0]],
+    "between corners": [[1, 1], [11, 6], [2, 8], [9, 1]],
+    "overlap": [[1, 1], [9, 5], [5, 3], [11, 6]],
+    "parallel": [[1, 1], [11, 6], [1, 4], [11, 9]],
+    "lines cross, roads don't": [[1, 1], [5, 3], [5, 8], [9, 0]],
+  };
+  const HANDLES = ["p1", "p2", "q1", "q2"];
+  let pts = PRESETS["on a corner"].map(p => p.slice());
+  let selected = 0;
+
+  // ---------- port of LineSegment2dInt ----------
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
+  const gcd = (x, y) => y === 0 ? Math.abs(x) : gcd(y, x % y);
+  const contains = (s, p) => p[0] >= Math.min(s[0][0], s[1][0]) && p[0] <= Math.max(s[0][0], s[1][0])
+    && p[1] >= Math.min(s[0][1], s[1][1]) && p[1] <= Math.max(s[0][1], s[1][1]);
+  const isOnSegment = (s, p) => cross(sub(s[1], s[0]), sub(p, s[0])) === 0 && contains(s, p);
+  function latticePoints(s) {
+    const d = sub(s[1], s[0]);
+    const steps = gcd(Math.abs(d[0]), Math.abs(d[1]));
+    if (steps === 0) return [s[0].slice()];
+    const step = [d[0] / steps, d[1] / steps];
+    return Array.from({ length: steps + 1 }, (_, k) => [s[0][0] + step[0] * k, s[0][1] + step[1] * k]);
+  }
+  function toEquation(s) {
+    const a = s[1][1] - s[0][1], b = s[0][0] - s[1][0];
+    return [a, b, -(a * s[0][0] + b * s[0][1])];
+  }
+  function intersectReal(s1, s2) {
+    const [a1, b1, c1] = toEquation(s1), [a2, b2, c2] = toEquation(s2);
+    const det = a1 * b2 - a2 * b1;
+    if (det === 0) return null;
+    return [(b1 * c2 - b2 * c1) / det, (a2 * c1 - a1 * c2) / det];
+  }
+  const intersect = (s1, s2) => { const r = intersectReal(s1, s2); return r && [Math.trunc(r[0]), Math.trunc(r[1])]; };
+  const intersectWithinSegment = (s1, s2) => { const p = intersect(s1, s2); return p && contains(s1, p) && contains(s2, p) ? p : null; };
+  function intersectDiscrete(s1, s2) {
+    const d1 = sub(s1[1], s1[0]), d2 = sub(s2[1], s2[0]);
+    const den = cross(d1, d2);
+    if (den === 0) return latticePoints(s1).filter(p => isOnSegment(s2, p));
+    const num = cross(sub(s2[0], s1[0]), d2);
+    const xn = s1[0][0] * den + d1[0] * num, yn = s1[0][1] * den + d1[1] * num;
+    if (xn % den !== 0 || yn % den !== 0) return [];
+    const p = [xn / den, yn / den];
+    return contains(s1, p) && contains(s2, p) ? [p] : [];
+  }
+
+  const S = v => String(v).replace("-", "−");
+  const N = v => S(Math.round(v * 100) / 100);
+  const P = p => `(${S(p[0])}, ${S(p[1])})`;
+
+  // ---------- frames ----------
+  function frames() {
+    const A = [pts[0], pts[1]], B = [pts[2], pts[3]];
+    const d1 = sub(A[1], A[0]), d2 = sub(B[1], B[0]);
+    const den = cross(d1, d2);
+    const list = [{
+      den, html: `Road A runs from ${P(A[0])} to ${P(A[1])}, road B from ${P(B[0])} to ${P(B[1])}. Which corners do they share?`,
+    }];
+    list.push({ den, arrows: true, html: `Directions: d1 = p2 − p1 = ${P(d1)}, d2 = q2 − q1 = ${P(d2)}.` });
+    if (den !== 0) {
+      list.push({ den, arrows: true, html: `d1 × d2 = ${S(d1[0])}·${S(d2[1])} − ${S(d1[1])}·${S(d2[0])} = <b>${S(den)}</b>. Not 0, so the roads are not parallel: their lines cross exactly once.` });
+      const num = cross(sub(B[0], A[0]), d2);
+      const real = intersectReal(A, B);
+      list.push({ den, real, html: `t = ((q1 − p1) × d2) / (d1 × d2) = ${S(num)} / ${S(den)} = ${N(num / den)}. The lines cross ${N(num / den)} of the way along A, at (${N(real[0])}, ${N(real[1])}).` });
+      const xn = A[0][0] * den + d1[0] * num, yn = A[0][1] * den + d1[1] * num;
+      if (xn % den !== 0 || yn % den !== 0) {
+        list.push({ den, real, result: [], html: `x = ${S(xn)} / ${S(den)} and y = ${S(yn)} / ${S(den)}: ${xn % den !== 0 ? "x" : "y"} is not a whole number. The roads cross between corners. Result: <b>[]</b>.` });
+      } else {
+        const p = [xn / den, yn / den];
+        list.push({ den, real, candidate: p, html: `x = ${S(xn)} / ${S(den)} = ${p[0]}, y = ${S(yn)} / ${S(den)} = ${p[1]}. Both whole: the crossing ${P(p)} is a corner.` });
+        const inside = contains(A, p) && contains(B, p);
+        list.push({
+          den, real, candidate: p, result: inside ? [p] : [],
+          html: inside
+            ? `${P(p)} lies inside both segments. Result: <b>[${P(p)}]</b>.`
+            : `${P(p)} lies beyond the end of ${contains(A, p) ? "B" : "A"}. The lines cross, the roads don't. Result: <b>[]</b>.`,
+        });
+      }
+    } else {
+      list.push({ den, arrows: true, html: `d1 × d2 = ${S(d1[0])}·${S(d2[1])} − ${S(d1[1])}·${S(d2[0])} = <b>0</b>: the roads are parallel. Check A's corners one by one.` });
+      const steps = gcd(Math.abs(d1[0]), Math.abs(d1[1]));
+      const corners = latticePoints(A);
+      list.push({ den, corners, html: steps === 0
+        ? `A is a single point ${P(A[0])}.`
+        : `gcd(${Math.abs(d1[0])}, ${Math.abs(d1[1])}) = ${steps}, so A steps by ${P([d1[0] / steps, d1[1] / steps])}: ${corners.length} corners.` });
+      const kept = corners.filter(p => isOnSegment(B, p));
+      list.push({ den, corners, result: kept, html: kept.length
+        ? `Keep the corners on B (on its line and inside its box): <b>[${kept.map(P).join(", ")}]</b>.`
+        : `None of them lies on B: parallel but not on the same line. Result: <b>[]</b>.` });
+    }
+    return list;
+  }
+
+  // ---------- drawing ----------
+  const stage = document.getElementById("roads");
+  const W = 520, pad = 30, cell = (W - 2 * pad) / (SIZE - 1);
+  const X = x => pad + x * cell, Y = y => W - pad - y * cell;
+
+  function render(f) {
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), muted: cssVar("--muted"), line: cssVar("--line"), fg: cssVar("--fg"), surface: cssVar("--surface"), mono: cssVar("--font-mono") };
+    stage.innerHTML = "";
+    for (let i = 0; i < SIZE; i++) {
+      svg("line", { x1: X(i), x2: X(i), y1: Y(0), y2: Y(SIZE - 1), stroke: c.line, "stroke-width": 1 }, stage);
+      svg("line", { y1: Y(i), y2: Y(i), x1: X(0), x2: X(SIZE - 1), stroke: c.line, "stroke-width": 1 }, stage);
+      if (i % 2 === 0) {
+        svg("text", { x: X(i), y: Y(0) + 18, "text-anchor": "middle", "font-family": c.mono, "font-size": 10, fill: c.muted }, stage).textContent = i;
+        svg("text", { x: X(0) - 10, y: Y(i) + 3, "text-anchor": "end", "font-family": c.mono, "font-size": 10, fill: c.muted }, stage).textContent = i;
+      }
+    }
+    const road = (a, b, color) => svg("line", { x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]), stroke: color, "stroke-width": 5, "stroke-linecap": "round", opacity: 0.85 }, stage);
+    road(pts[0], pts[1], c.accent);
+    road(pts[2], pts[3], c.mark);
+    // corners on each road
+    latticePoints([pts[0], pts[1]]).forEach(p => svg("circle", { cx: X(p[0]), cy: Y(p[1]), r: 3, fill: c.surface, stroke: c.accent, "stroke-width": 1.5 }, stage));
+    latticePoints([pts[2], pts[3]]).forEach(p => svg("circle", { cx: X(p[0]), cy: Y(p[1]), r: 3, fill: c.surface, stroke: c.mark, "stroke-width": 1.5 }, stage));
+    if (f.arrows) {
+      const defs = svg("defs", {}, stage);
+      [["arr-a", c.accent], ["arr-b", c.mark]].forEach(([id, color]) => {
+        const m = svg("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto" }, defs);
+        svg("path", { d: "M0,0 L10,5 L0,10 z", fill: color }, m);
+      });
+      const arrow = (a, b, id, color) => svg("line", { x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]), stroke: color, "stroke-width": 2, "stroke-dasharray": "5 4", "marker-end": `url(#${id})` }, stage);
+      arrow(pts[0], pts[1], "arr-a", c.fg);
+      arrow(pts[2], pts[3], "arr-b", c.fg);
+    }
+    if (f.corners) f.corners.forEach(p => svg("circle", { cx: X(p[0]), cy: Y(p[1]), r: 7, fill: "none", stroke: c.fg, "stroke-width": 1.5, class: "pulse" }, stage));
+    if (f.real && Math.abs(f.real[0]) < 100 && Math.abs(f.real[1]) < 100) {
+      svg("circle", { cx: X(f.real[0]), cy: Y(f.real[1]), r: 9, fill: "none", stroke: c.fg, "stroke-width": 2, "stroke-dasharray": "3 3" }, stage);
+    }
+    if (f.candidate) svg("circle", { cx: X(f.candidate[0]), cy: Y(f.candidate[1]), r: 7, fill: "none", stroke: c.fg, "stroke-width": 2.5 }, stage);
+    if (f.result) f.result.forEach(p => svg("circle", { cx: X(p[0]), cy: Y(p[1]), r: 7, fill: c.fg, class: "pulse" }, stage));
+    // handles
+    pts.forEach((p, i) => {
+      const g = svg("g", { class: "handle", "data-i": i }, stage);
+      svg("circle", { cx: X(p[0]), cy: Y(p[1]), r: i === selected ? 11 : 9, fill: i < 2 ? c.accent : c.mark, stroke: i === selected ? c.fg : c.surface, "stroke-width": 2.5 }, g);
+      svg("text", { x: X(p[0]), y: Y(p[1]) - 15, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, "font-weight": 600, fill: c.fg }, g).textContent = HANDLES[i];
+    });
+    document.getElementById("roads-cross").textContent = S(f.den);
+  }
+
+  function renderReadout() {
+    const A = [pts[0], pts[1]], B = [pts[2], pts[3]];
+    const real = intersectReal(A, B);
+    const i = intersect(A, B), w = intersectWithinSegment(A, B), d = intersectDiscrete(A, B);
+    document.getElementById("roads-readout").textContent =
+      `A = ${P(A[0])} – ${P(A[1])}    B = ${P(B[0])} – ${P(B[1])}\n` +
+      `intersect(B)              → ${i ? P(i) : "null"}${real && (real[0] !== i[0] || real[1] !== i[1]) ? `   (truncated from (${N(real[0])}, ${N(real[1])}))` : ""}\n` +
+      `intersectWithinSegment(B) → ${w ? P(w) : "null"}\n` +
+      `intersectDiscrete(B)      → [${d.map(P).join(", ")}]`;
+  }
+
+  const player = stepper({ frames, render, controls: document.getElementById("roads-controls"), interval: 1600 });
+  const update = at => { player.restart(at); renderReadout(); syncHandles(); };
+
+  // ---------- presets and handles ----------
+  const presetBox = document.getElementById("presets");
+  Object.entries(PRESETS).forEach(([name, value], k) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = name; b.id = "preset-" + k;
+    b.setAttribute("aria-pressed", String(k === 0));
+    b.addEventListener("click", () => {
+      pts = value.map(p => p.slice());
+      presetBox.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", String(ch === b)));
+      update(0);
+    });
+    presetBox.appendChild(b);
+  });
+  const handleBox = document.getElementById("handles");
+  const syncHandles = () => handleBox.querySelectorAll(".chip").forEach((ch, i) => ch.setAttribute("aria-pressed", String(i === selected)));
+  HANDLES.forEach((name, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = name; b.id = "handle-" + name;
+    b.addEventListener("click", () => { selected = i; syncHandles(); player.redraw(); stage.focus(); });
+    handleBox.appendChild(b);
+  });
+
+  const clearPresets = () => presetBox.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", "false"));
+  const move = (i, x, y) => {
+    x = Math.max(0, Math.min(SIZE - 1, x)); y = Math.max(0, Math.min(SIZE - 1, y));
+    if (pts[i][0] === x && pts[i][1] === y) return;
+    pts[i] = [x, y];
+    clearPresets();
+    update(Infinity);
+  };
+  stage.addEventListener("keydown", e => {
+    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    move(selected, pts[selected][0] + delta[0], pts[selected][1] + delta[1]);
+  });
+  let dragging = null;
+  const toGrid = e => {
+    const m = stage.getScreenCTM().inverse();
+    const pt = stage.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(m);
+    return [Math.round((p.x - pad) / cell), Math.round((W - pad - p.y) / cell)];
+  };
+  stage.addEventListener("pointerdown", e => {
+    const g = e.target.closest(".handle");
+    if (!g) return;
+    dragging = Number(g.getAttribute("data-i"));
+    selected = dragging; syncHandles();
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e => { if (dragging !== null) { const [x, y] = toGrid(e); move(dragging, x, y); } });
+  stage.addEventListener("pointerup", () => { dragging = null; });
+  stage.addEventListener("pointercancel", () => { dragging = null; });
+
+  renderReadout();
+  syncHandles();
+})();
+</script>
+</body>
+</html>

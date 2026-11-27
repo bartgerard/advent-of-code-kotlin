@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linear Equations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .matrix-wrap { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; align-items: center; }
+  .matrix { border-collapse: separate; border-spacing: 4px; width: auto; font: 600 0.95rem var(--font-mono); font-variant-numeric: tabular-nums; }
+  .matrix td {
+    border: 1px solid var(--line); background: var(--surface); border-radius: 6px;
+    padding: 0.45rem 0.6rem; text-align: right; min-width: 3.6rem; white-space: nowrap;
+  }
+  .matrix td.rhs { border-left: 3px solid var(--muted); }
+  .matrix td.head { border: none; background: none; color: var(--muted); font-size: 0.75rem; text-align: center; padding: 0.1rem; }
+  .matrix tr.changed td:not(.head) { background: var(--accent-soft); border-color: var(--accent); }
+  .matrix tr.source td:not(.head) { border-color: var(--accent); border-width: 2px; }
+  .matrix td.pivot { background: var(--mark) !important; color: var(--surface); border-color: var(--mark) !important; }
+  .matrix td.zero { color: var(--muted); }
+  .matrix td.solved { background: var(--accent) !important; color: var(--surface); border-color: var(--accent) !important; }
+  .multipliers { font: 400 0.85rem var(--font-mono); color: var(--muted); text-align: center; }
+  .editor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
+  .editor input { font: 400 0.85rem var(--font-mono); padding: 0.35rem 0.4rem; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; min-width: 0; }
+  .editor input.rhs { border-left: 3px solid var(--muted); }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem 1rem; }
+  .sliders output { font: 600 0.8rem var(--font-mono); color: var(--fg); }
+  .readout { font: 400 0.85rem/1.6 var(--font-mono); white-space: pre-line; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/SystemOfLinearEquations.kt">SystemOfLinearEquations.kt</a>
+    <a href="../src/main/kotlin/shared/Algebra.kt">Algebra.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared</span>
+  <h1 class="reveal">Linear Equations</h1>
+  <p class="lede reveal">Finds the values that satisfy several linear equations at once.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>2 unknowns</b><span>Cramer's rule</span></div>
+    <div class="fact"><b>n unknowns</b><span>LU decomposition</span></div>
+    <div class="fact"><b>Cost</b><span>O(n³)</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A fruit stall sells three baskets. One apple, one pear and one plum cost 6. Two apples, one pear and three plums cost 10. One apple, three pears and two plums cost 13. What does each fruit cost?</p>
+  <p>Each basket is one equation. Three equations, three unknowns: one answer, if the baskets are different enough.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Write the equations as a matrix <code>A</code> of coefficients and a vector <code>b</code> of totals: A · x = b.</span></li>
+    <li><span>Pick a pivot per column: the row with the largest value moves up. This keeps rounding errors small.</span></li>
+    <li><span>Subtract multiples of the pivot row from the rows below until everything under the pivot is 0. The multiples form <code>L</code>, the result is the upper triangle <code>U</code>.</span></li>
+    <li><span>Back substitution: the last row has one unknown left. Solve it, plug it into the row above, and so on.</span></li>
+    <li><span>A pivot of 0 means the equations don't pin down a single answer.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="lu-title">
+  <div class="demo-head">
+    <h2 id="lu-title">Step by step: fruit baskets</h2>
+    <div class="stats"><span>phase <b id="lu-phase">setup</b></span></div>
+  </div>
+  <div class="stage">
+    <div class="matrix-wrap">
+      <table class="matrix" id="lu-matrix" aria-label="Augmented matrix"></table>
+      <div class="multipliers" id="lu-l"></div>
+    </div>
+  </div>
+  <div class="controls" id="lu-controls">
+    <div class="field">
+      <span class="label">Baskets: apples, pears, plums | total</span>
+      <div class="editor" id="lu-editor"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>pivot</span>
+      <span><i style="background: var(--accent-soft); border-color: var(--accent)"></i>row changed</span>
+      <span><i style="background: var(--accent)"></i>solved</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide" aria-labelledby="plan-title">
+  <div class="demo-head">
+    <h2 id="plan-title">Playground: two phone plans</h2>
+    <div class="stats"><span>determinant <b id="plan-det">−0.3</b></span></div>
+  </div>
+  <div class="stage"><svg id="plan" viewBox="0 0 640 320" role="img" aria-label="Cost of two phone plans by data used"></svg></div>
+  <div class="controls">
+    <div class="sliders">
+      <div class="field"><label for="fee-a">Plan A fee <output id="fee-a-out"></output></label><input id="fee-a" type="range" min="0" max="60" step="1" value="10"></div>
+      <div class="field"><label for="price-a">Plan A per GB <output id="price-a-out"></output></label><input id="price-a" type="range" min="0" max="1" step="0.05" value="0.5"></div>
+      <div class="field"><label for="fee-b">Plan B fee <output id="fee-b-out"></output></label><input id="fee-b" type="range" min="0" max="60" step="1" value="25"></div>
+      <div class="field"><label for="price-b">Plan B per GB <output id="price-b-out"></output></label><input id="price-b" type="range" min="0" max="1" step="0.05" value="0.2"></div>
+    </div>
+    <p class="narration readout" id="plan-text" aria-live="polite"></p>
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>plan A</span>
+      <span><i style="background: var(--mark)"></i>plan B</span>
+    </div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <h3>Two lines</h3>
+  <p>A plan costing <code>fee + price × GB</code> is the line <code>price·x − y + fee = 0</code>.</p>
+  <pre><code class="kotlin">
+    val planA = LinearEquation2d(0.5, -1.0, 10.0)
+    val planB = LinearEquation2d(0.2, -1.0, 25.0)
+    planA intersect planB                      // (50.0, 35.0): same cost at 50 GB
+
+    val cheap = LinearFunction2d(0.5, 10.0)    // y = 0.5 x + 10
+    cheap.at(20.0)                             // 20.0
+    cheap intersect LinearFunction2d(0.2, 25.0) // (50.0, 35.0)
+  </code></pre>
+  <h3>Any number of unknowns</h3>
+  <pre><code class="kotlin">
+    val prices = SystemOfLinearEquations.solve(
+        listOf(listOf(1, 1, 1), listOf(2, 1, 3), listOf(1, 3, 2)),
+        listOf(6, 10, 13),
+    )                                          // ≈ [2.0, 3.0, 1.0]
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>SystemOfLinearEquations.solve(a, b)</code></td><td><code>List&lt;Double&gt;</code></td><td>x with A · x = b, via LU decomposition.</td></tr>
+        <tr><td><code>LinearEquation2d(a, b, c)</code></td><td></td><td>The line a·x + b·y + c = 0.</td></tr>
+        <tr><td><code>a intersect b</code></td><td><code>Pair&lt;Double, Double&gt;?</code></td><td>Crossing point of two <code>LinearEquation2d</code>s or two <code>LinearFunction2d</code>s; <code>null</code> when parallel.</td></tr>
+        <tr><td><code>LinearFunction2d(m, y0)</code></td><td></td><td>The line y = m·x + y0.</td></tr>
+        <tr><td><code>at(x)</code> / <code>slope</code> / <code>intercept</code></td><td><code>Double</code></td><td>Value at x, m, y0.</td></tr>
+        <tr><td><code>toGeneralForm()</code> / <code>toLinearFunction()</code></td><td></td><td>Convert between both forms.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Doubles: answers are close, not exact. Round before using them as integers.</li>
+    <li><code>solve</code> needs a square, non-singular matrix; otherwise Commons Math throws.</li>
+    <li>It finds the one exact solution. For "smallest whole-number solution" problems, use an integer solver.</li>
+    <li><code>LinearEquation2d.intersect</code> returns <code>null</code> for parallel and for identical lines alike.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2019/Year2019Day03.kt">2019 day 3</a></li>
+    <li><a href="../src/main/kotlin/aock2025/Year2025Day10.kt">2025 day 10</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper, onThemeChange } = Explainer;
+  const NAMES = ["a", "p", "q"];
+  const FRUIT = ["apple", "pear", "plum"];
+  const DEFAULT = [[1, 1, 1, 6], [2, 1, 3, 10], [1, 3, 2, 13]];
+  const fmt = v => {
+    if (Math.abs(v) < 1e-9) return "0";
+    const r = Math.round(v * 1000) / 1000;
+    return String(r).replace("-", "−");
+  };
+
+  // ---------- editor ----------
+  const editor = document.getElementById("lu-editor");
+  const cells = DEFAULT.map((row, i) => row.map((v, j) => {
+    const input = document.createElement("input");
+    input.type = "number"; input.value = v; input.id = `lu-${i}-${j}`;
+    input.setAttribute("aria-label", j < 3 ? `basket ${i + 1}, ${FRUIT[j]}s` : `basket ${i + 1}, total`);
+    if (j === 3) input.className = "rhs";
+    editor.appendChild(input);
+    return input;
+  }));
+  const readMatrix = () => cells.map((row, i) => row.map((el, j) => {
+    const v = Number(el.value);
+    return Number.isFinite(v) ? v : DEFAULT[i][j];
+  }));
+
+  // ---------- elimination frames ----------
+  function luFrames() {
+    const m = readMatrix();
+    const order = [0, 1, 2];               // original basket per current row
+    const L = [];
+    const snap = (extra) => ({ m: m.map(r => r.slice()), order: order.slice(), L: L.slice(), ...extra });
+    const frames = [snap({
+      phase: "setup",
+      html: "Each row is a basket: counts of " + FRUIT.map((f, j) => `${f}s (<code>${NAMES[j]}</code>)`).join(", ") + ", then its total.",
+    })];
+
+    for (let k = 0; k < 3; k++) {
+      let best = k;
+      for (let i = k + 1; i < 3; i++) if (Math.abs(m[i][k]) > Math.abs(m[best][k])) best = i;
+      if (Math.abs(m[best][k]) < 1e-12) {
+        frames.push(snap({ phase: "singular", pivot: [k, k], html: `Column <code>${NAMES[k]}</code> has only zeros left: no unique solution. <code>solve</code> throws here.` }));
+        return frames;
+      }
+      if (best !== k) {
+        [m[k], m[best]] = [m[best], m[k]];
+        [order[k], order[best]] = [order[best], order[k]];
+        frames.push(snap({
+          phase: "pivot", pivot: [k, k], changed: [k, best],
+          html: `Column <code>${NAMES[k]}</code>: the largest value, ${fmt(m[k][k])}, is in row ${best + 1}. Swap rows ${k + 1} and ${best + 1} so it becomes the pivot.`,
+        }));
+      } else {
+        frames.push(snap({
+          phase: "pivot", pivot: [k, k],
+          html: k === 2
+            ? `Last pivot: ${fmt(m[k][k])}. The matrix is now an upper triangle.`
+            : `Column <code>${NAMES[k]}</code>: row ${k + 1} already has the largest value, ${fmt(m[k][k])}. It stays as pivot.`,
+        }));
+      }
+      for (let i = k + 1; i < 3; i++) {
+        const f = m[i][k] / m[k][k];
+        if (Math.abs(f) < 1e-12) {
+          frames.push(snap({ phase: "eliminate", pivot: [k, k], source: k, html: `Row ${i + 1} already has 0 under the pivot. Nothing to do.` }));
+          continue;
+        }
+        for (let j = k; j < 4; j++) m[i][j] -= f * m[k][j];
+        m[i][k] = 0;
+        L.push(`l${i + 1}${k + 1} = ${fmt(f)}`);
+        frames.push(snap({
+          phase: "eliminate", pivot: [k, k], source: k, changed: [i],
+          html: `Row ${i + 1} − ${fmt(f)} × row ${k + 1}: the <code>${NAMES[k]}</code> column becomes 0. The factor ${fmt(f)} goes into L.`,
+        }));
+      }
+    }
+
+    const x = [0, 0, 0];
+    const solved = [];
+    for (let i = 2; i >= 0; i--) {
+      let rest = m[i][3];
+      const parts = [];
+      for (let j = i + 1; j < 3; j++) { rest -= m[i][j] * x[j]; parts.push(`${fmt(m[i][j])} × ${fmt(x[j])}`); }
+      x[i] = rest / m[i][i];
+      solved.push(i);
+      frames.push(snap({
+        phase: "back", solvedCells: solved.slice(), x: x.slice(),
+        html: `Row ${i + 1}: <code>${NAMES[i]}</code> = ${parts.length ? "(" : ""}${fmt(m[i][3])}${parts.map(p => " − " + p).join("")}${parts.length ? ")" : ""} / ${fmt(m[i][i])} = <b>${fmt(x[i])}</b>.` +
+          (i === 2 ? " Only one unknown is left in the bottom row." : " Known values move to the right-hand side."),
+      }));
+    }
+    frames.push(snap({
+      phase: "done", solvedCells: [0, 1, 2], x,
+      html: "Solved: " + FRUIT.map((f, j) => `${f} <b>${fmt(x[j])}</b>`).join(", ") + ". Plug them into any basket to check.",
+    }));
+    return frames;
+  }
+
+  const table = document.getElementById("lu-matrix");
+  function renderLu(f) {
+    document.getElementById("lu-phase").textContent = f.phase;
+    const head = `<tr><td class="head"></td>${NAMES.map(n => `<td class="head">${n}</td>`).join("")}<td class="head">total</td></tr>`;
+    const rows = f.m.map((row, i) => {
+      const cls = [(f.changed || []).includes(i) ? "changed" : "", f.source === i ? "source" : ""].join(" ").trim();
+      const tds = row.map((v, j) => {
+        const c = [];
+        if (j === 3) c.push("rhs");
+        if (f.pivot && f.pivot[0] === i && f.pivot[1] === j) c.push("pivot");
+        if (j < 3 && Math.abs(v) < 1e-9) c.push("zero");
+        if (f.solvedCells && f.solvedCells.includes(i) && j === i) c.push("solved");
+        return `<td class="${c.join(" ")}">${fmt(v)}</td>`;
+      }).join("");
+      return `<tr class="${cls}"><td class="head">basket ${f.order[i] + 1}</td>${tds}</tr>`;
+    }).join("");
+    table.innerHTML = head + rows;
+    const xs = f.x ? "   " + NAMES.map((n, j) => (f.solvedCells || []).includes(j) ? `${n} = ${fmt(f.x[j])}` : `${n} = ?`).join("  ") : "";
+    document.getElementById("lu-l").textContent = (f.L.length ? "L: " + f.L.join("  ") : "L: (empty)") + xs;
+  }
+
+  const luPlayer = stepper({ frames: luFrames, render: renderLu, controls: document.getElementById("lu-controls"), interval: 1700 });
+  cells.flat().forEach(el => el.addEventListener("input", () => luPlayer.restart()));
+
+  // ---------- phone plans ----------
+  const plan = document.getElementById("plan");
+  const ids = ["fee-a", "price-a", "fee-b", "price-b"];
+  const inputs = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+
+  function renderPlans() {
+    const feeA = Number(inputs["fee-a"].value), priceA = Number(inputs["price-a"].value);
+    const feeB = Number(inputs["fee-b"].value), priceB = Number(inputs["price-b"].value);
+    document.getElementById("fee-a-out").textContent = feeA;
+    document.getElementById("price-a-out").textContent = priceA.toFixed(2);
+    document.getElementById("fee-b-out").textContent = feeB;
+    document.getElementById("price-b-out").textContent = priceB.toFixed(2);
+
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), muted: cssVar("--muted"), line: cssVar("--line"), fg: cssVar("--fg"), surface: cssVar("--surface"), mono: cssVar("--font-mono") };
+    const W = 640, H = 320, left = 50, right = 20, top = 16, bottom = 40;
+    const maxGb = 100, maxCost = 160;
+    const X = gb => left + gb / maxGb * (W - left - right);
+    const Y = cost => H - bottom - Math.min(cost, maxCost) / maxCost * (H - top - bottom);
+    plan.innerHTML = "";
+    for (let gb = 0; gb <= maxGb; gb += 20) {
+      svg("line", { x1: X(gb), x2: X(gb), y1: top, y2: H - bottom, stroke: c.line, "stroke-width": 1 }, plan);
+      svg("text", { x: X(gb), y: H - bottom + 16, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, fill: c.muted }, plan).textContent = gb;
+    }
+    for (let cost = 0; cost <= maxCost; cost += 40) {
+      svg("line", { x1: left, x2: W - right, y1: Y(cost), y2: Y(cost), stroke: c.line, "stroke-width": 1 }, plan);
+      svg("text", { x: left - 8, y: Y(cost) + 4, "text-anchor": "end", "font-family": c.mono, "font-size": 11, fill: c.muted }, plan).textContent = cost;
+    }
+    svg("text", { x: W - right, y: H - 6, "text-anchor": "end", "font-family": c.mono, "font-size": 11, fill: c.muted }, plan).textContent = "GB";
+    const line = (fee, price, color) => svg("line", { x1: X(0), y1: Y(fee), x2: X(maxGb), y2: Y(fee + price * maxGb), stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, plan);
+    line(feeA, priceA, c.accent);
+    line(feeB, priceB, c.mark);
+
+    // LinearEquation2d.intersect for price·x − y + fee = 0
+    const [a1, b1, c1, a2, b2, c2] = [priceA, -1, feeA, priceB, -1, feeB];
+    const det = a1 * b2 - a2 * b1;
+    document.getElementById("plan-det").textContent = fmt(det);
+    const text = document.getElementById("plan-text");
+    const eqs = `A: ${fmt(a1)}·x − y + ${fmt(c1)} = 0\nB: ${fmt(a2)}·x − y + ${fmt(c2)} = 0\ndet = ${fmt(a1)}·(−1) − ${fmt(a2)}·(−1) = ${fmt(det)}\n`;
+    if (Math.abs(det) < 1e-12) {
+      text.textContent = eqs + (feeA === feeB ? "Same line: intersect returns null, the plans always cost the same." : "Parallel lines: intersect returns null. One plan is always cheaper.");
+      return;
+    }
+    const x = (b1 * c2 - b2 * c1) / det, y = (a2 * c1 - a1 * c2) / det;
+    if (x >= 0 && x <= maxGb && y <= maxCost) {
+      svg("circle", { cx: X(x), cy: Y(y), r: 7, fill: c.surface, stroke: c.fg, "stroke-width": 2.5, class: "pulse" }, plan);
+      svg("text", { x: X(x) + 10, y: Y(y) - 10, "font-family": c.mono, "font-size": 12, fill: c.fg }, plan).textContent = `(${fmt(x)}, ${fmt(y)})`;
+    }
+    const cheaperBelow = priceA < priceB ? "B" : "A";
+    text.textContent = eqs + `intersect → (${fmt(x)}, ${fmt(y)})` +
+      (x > 0 ? `\nBelow ${fmt(x)} GB plan ${cheaperBelow} is cheaper.` : "\nThe lines cross before 0 GB: one plan is always cheaper here.");
+  }
+  ids.forEach(id => inputs[id].addEventListener("input", renderPlans));
+  renderPlans();
+  onThemeChange(renderPlans);
+})();
+</script>
+</body>
+</html>

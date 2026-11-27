@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karger Minimum Cut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .histogram { display: flex; align-items: flex-end; gap: 0.4rem; height: 9rem; padding: 0.5rem 0.25rem 0; }
+  .histogram .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.25rem; height: 100%; font: 400 0.75rem var(--font-mono); color: var(--muted); }
+  .histogram .bar { width: 100%; max-width: 3rem; background: var(--line); border-radius: 4px 4px 0 0; }
+  .histogram .col.min .bar { background: var(--accent); }
+  .histogram .col b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) { .histogram .bar { transition: height 0.4s ease; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/algorithm/karger/ContractableGraph.kt">ContractableGraph.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.algorithm.karger</span>
+  <h1 class="reveal">Karger Minimum Cut</h1>
+  <p class="lede reveal">Finds the fewest edges whose removal splits a graph in two, by merging random edges until two groups remain.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>weakest split?</span></div>
+    <div class="fact"><b>Kind</b><span>randomised</span></div>
+    <div class="fact"><b>Strategy</b><span>repeat runs, keep best</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>Two office buildings have ten network switches. Inside each building every switch is cabled to every other; a few cables run between the buildings. Which cables do you cut to separate the network into two parts, cutting as few as possible?</p>
+  <p>Trying every split of ten switches is 2¹⁰ options; for a thousand it's impossible. Karger avoids that by contracting edges at random.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Pick a random edge.</span></li>
+    <li><span>Merge its two ends into one group. Edges between them disappear; their other edges now end at the merged group.</span></li>
+    <li><span>Repeat until two groups are left. The edges between them are a cut.</span></li>
+    <li><span>Dense areas have many edges, so they tend to get merged first. The few edges between them rarely get picked, so they often survive. Repeat runs until the cut is small enough.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: one random run</h2>
+    <div class="stats">
+      <span>groups <b id="s-groups">10</b></span>
+      <span>cables <b id="s-edges">23</b></span>
+    </div>
+  </div>
+  <div class="stage"><svg id="graph" viewBox="0 0 640 340" role="img" aria-label="Network being contracted"></svg></div>
+  <div class="controls" id="walk-controls">
+    <div class="buttons"><button type="button" class="btn ghost" id="new-run">New random run</button></div>
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>merged group (size)</span>
+      <span><i style="background: var(--mark)"></i>picked cable / final cut</span>
+      <span><i style="background: var(--line)"></i>cable (×n = parallel)</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide stacked" aria-labelledby="runs-title">
+  <div class="demo-head">
+    <h2 id="runs-title">How often does one run find the minimum?</h2>
+    <div class="buttons"><button type="button" class="btn" id="run-many">Run 1,000 times</button></div>
+  </div>
+  <div class="histogram" id="histogram" aria-live="polite"></div>
+  <p class="narration" id="runs-text">Each bar counts how many runs ended with that many cables between the two groups.</p>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val cables = listOf(
+        Edge("W1", "W2"), Edge("W1", "W3"), Edge("W1", "W4"), Edge("W1", "W5"), Edge("W2", "W3"),
+        Edge("W2", "W4"), Edge("W2", "W5"), Edge("W3", "W4"), Edge("W3", "W5"), Edge("W4", "W5"),
+        // … the same ten for E1..E5 …
+        Edge("W1", "E1"), Edge("W2", "E5"), Edge("W3", "E4"),
+    )
+
+    // Known cut size: run until a run finds it.
+    val split = generateSequence { ContractableGraph(cables).apply { kargerMinimumCut() } }
+        .first { it.edges.size == 3 }
+
+    split.edges                                  // [W1, E1; W2, E5; W3, E4] in some order
+    split.vertices.values.map { it.vertices }    // [{W1..W5}, {E1..E5}]
+  </code></pre>
+  <p>Unknown cut size: run a fixed number of times and keep the smallest.</p>
+  <pre><code class="kotlin">
+    val best = (1..200)
+        .map { ContractableGraph(cables).apply { kargerMinimumCut() } }
+        .minBy { it.edges.size }
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>ContractableGraph(edges)</code></td><td></td><td>Graph from <code>List&lt;Edge&lt;String&gt;&gt;</code>; every vertex its own group.</td></tr>
+        <tr><td><code>kargerMinimumCut()</code></td><td><code>Unit</code></td><td>One random run, in place, until two groups remain.</td></tr>
+        <tr><td><code>edges</code></td><td><code>MutableList&lt;Edge&gt;</code></td><td>Remaining edges; after a run, the cut.</td></tr>
+        <tr><td><code>vertices</code></td><td><code>Map&lt;String, Vertices&gt;</code></td><td>Groups; <code>.vertices</code> holds the members.</td></tr>
+        <tr><td><code>findNeighbours(v)</code></td><td><code>List&lt;String&gt;</code></td><td>Vertices sharing an edge with <code>v</code>.</td></tr>
+        <tr><td><code>Edge(v1, v2)</code></td><td></td><td>An undirected edge.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Random: a single run can miss. One run succeeds with probability at least 2 / (n(n − 1)); dense clusters make it far more likely.</li>
+    <li>A run changes the graph in place. Build a new <code>ContractableGraph</code> for every run.</li>
+    <li>Each contraction scans the edge list, so one run is O(V · E). Fine for a few thousand edges.</li>
+    <li>Vertices are <code>String</code>s.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2023/Year2023Day25.kt">2023 day 25</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const POS = {
+    W1: [150, 70], W2: [250, 140], W3: [215, 265], W4: [85, 265], W5: [50, 140],
+    E1: [490, 70], E2: [590, 140], E3: [555, 265], E4: [425, 265], E5: [390, 140],
+  };
+  const clique = names => names.flatMap((a, i) => names.slice(i + 1).map(b => [a, b]));
+  const EDGES = [
+    ...clique(["W1", "W2", "W3", "W4", "W5"]),
+    ...clique(["E1", "E2", "E3", "E4", "E5"]),
+    ["W1", "E1"], ["W2", "E5"], ["W3", "E4"],
+  ];
+  const MIN_CUT = 3;
+
+  // Port of ContractableGraph: groups keyed by representative, edges as a list (parallel edges allowed).
+  function create() {
+    return { groups: new Map(Object.keys(POS).map(v => [v, [v]])), edges: EDGES.map(e => e.slice()) };
+  }
+  function contract(g, [v1, v2]) {
+    g.groups.get(v1).push(...g.groups.get(v2));
+    g.groups.delete(v2);
+    const impacted = g.edges.filter(e => e.includes(v2));
+    g.edges = g.edges.filter(e => !e.includes(v2));
+    const moved = impacted.flatMap(e => e).filter(v => v !== v1 && v !== v2).map(v => [v1, v]);
+    g.edges.push(...moved);
+    return { dropped: impacted.length - moved.length, moved: moved.length };
+  }
+  const snapshot = g => ({ groups: new Map([...g.groups].map(([k, v]) => [k, v.slice()])), edges: g.edges.map(e => e.slice()) });
+  const label = (g, v) => g.groups.get(v).length > 1 ? `{${g.groups.get(v).join(", ")}}` : v;
+
+  function runFrames() {
+    const g = create();
+    const frames = [{ ...snapshot(g), text: `10 switches, ${g.edges.length} cables. Every switch starts as its own group.` }];
+    while (g.groups.size > 2) {
+      const edge = g.edges[Math.floor(Math.random() * g.edges.length)];
+      const [v1, v2] = edge;
+      const parallel = g.edges.filter(e => e.includes(v1) && e.includes(v2)).length;
+      frames.push({ ...snapshot(g), picked: edge,
+        html: `Pick a random cable: <b>${label(g, v1)}</b> – <b>${label(g, v2)}</b>` + (parallel > 1 ? ` (one of ${parallel} parallel cables).` : ".") });
+      const r = contract(g, edge);
+      frames.push({ ...snapshot(g), merged: v1,
+        html: `Merge them into ${label(g, v1)}. ${r.dropped} cable${r.dropped === 1 ? "" : "s"} between them disappear${r.dropped === 1 ? "s" : ""}; ` +
+              `${r.moved} now end${r.moved === 1 ? "s" : ""} at the merged group. ${g.groups.size} groups, ${g.edges.length} cables.` });
+    }
+    const [a, b] = [...g.groups.values()];
+    const ok = g.edges.length === MIN_CUT;
+    frames.push({ ...snapshot(g), cut: true,
+      html: `Two groups left, joined by <b>${g.edges.length}</b> cables: {${a.join(", ")}} and {${b.join(", ")}}. ` +
+            (ok ? "That's the minimum cut." : `Not the minimum (${MIN_CUT}). Try a new random run.`) });
+    return frames;
+  }
+
+  const stage = document.getElementById("graph");
+  function render(frame) {
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"),
+                muted: cssVar("--muted"), line: cssVar("--line"), mono: cssVar("--font-mono") };
+    stage.innerHTML = "";
+    const centre = new Map();
+    frame.groups.forEach((members, key) => {
+      const x = members.reduce((s, m) => s + POS[m][0], 0) / members.length;
+      const y = members.reduce((s, m) => s + POS[m][1], 0) / members.length;
+      centre.set(key, [x, y]);
+    });
+    // member ghosts tied to their group
+    frame.groups.forEach((members, key) => {
+      if (members.length < 2) return;
+      const [cx, cy] = centre.get(key);
+      members.forEach(m => {
+        svg("line", { x1: POS[m][0], y1: POS[m][1], x2: cx, y2: cy, stroke: c.accent, "stroke-width": 1, "stroke-dasharray": "2 4", opacity: 0.6 }, stage);
+        svg("circle", { cx: POS[m][0], cy: POS[m][1], r: 4, fill: c.accent, opacity: 0.5 }, stage);
+      });
+    });
+    // edges grouped by pair
+    const pairs = new Map();
+    frame.edges.forEach(([a, b]) => {
+      const k = [a, b].sort().join("|");
+      pairs.set(k, (pairs.get(k) || 0) + 1);
+    });
+    const pickedKey = frame.picked ? [...frame.picked].sort().join("|") : null;
+    pairs.forEach((count, k) => {
+      const [a, b] = k.split("|");
+      const [x1, y1] = centre.get(a), [x2, y2] = centre.get(b);
+      const hot = k === pickedKey || frame.cut;
+      svg("line", { x1, y1, x2, y2, stroke: hot ? c.mark : c.line, "stroke-width": hot ? 3 + count : 1.2 + count * 0.8 }, stage);
+      if (count > 1) {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        svg("rect", { x: mx - 13, y: my - 9, width: 26, height: 16, rx: 4, fill: c.surface, stroke: hot ? c.mark : c.line }, stage);
+        svg("text", { x: mx, y: my + 3, "text-anchor": "middle", "font-family": c.mono, "font-size": 10, fill: hot ? c.mark : c.muted }, stage).textContent = "×" + count;
+      }
+    });
+    frame.groups.forEach((members, key) => {
+      const [x, y] = centre.get(key);
+      const size = members.length, r = 15 + 4 * Math.sqrt(size - 1);
+      const picked = frame.picked && frame.picked.includes(key);
+      const merged = frame.merged === key;
+      svg("circle", {
+        cx: x, cy: y, r, fill: size > 1 ? c.accent : c.surface,
+        stroke: picked || merged ? c.mark : size > 1 ? c.accent : c.muted, "stroke-width": picked || merged ? 3 : 1.5,
+        class: merged ? "pulse" : "",
+      }, stage);
+      svg("text", { x, y: y + 4, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, "font-weight": 600, fill: size > 1 ? c.surface : c.fg }, stage)
+        .textContent = size > 1 ? String(size) : key;
+    });
+    document.getElementById("s-groups").textContent = frame.groups.size;
+    document.getElementById("s-edges").textContent = frame.edges.length;
+  }
+
+  const player = stepper({ frames: runFrames, render, controls: document.getElementById("walk-controls"), interval: 1000 });
+  document.getElementById("new-run").addEventListener("click", () => player.restart());
+
+  // ---------- many runs ----------
+  const histogram = document.getElementById("histogram");
+  function runOnce() {
+    const g = create();
+    while (g.groups.size > 2) contract(g, g.edges[Math.floor(Math.random() * g.edges.length)]);
+    return g.edges.length;
+  }
+  function drawHistogram(counts, total) {
+    histogram.innerHTML = "";
+    const sizes = Object.keys(counts).map(Number).sort((a, b) => a - b);
+    const max = Math.max(1, ...Object.values(counts));
+    for (let s = MIN_CUT; s <= Math.max(MIN_CUT + 5, ...sizes); s++) {
+      const n = counts[s] || 0;
+      const col = document.createElement("div");
+      col.className = "col" + (s === MIN_CUT ? " min" : "");
+      col.innerHTML = `<b></b><div class="bar"></div><span>${s}</span>`;
+      col.querySelector("b").textContent = n ? n : "";
+      col.querySelector(".bar").style.height = `${(n / max) * 80}%`;
+      histogram.appendChild(col);
+    }
+    if (total) {
+      const hit = counts[MIN_CUT] || 0;
+      const p = hit / total;
+      const runsFor99 = p > 0 ? Math.ceil(Math.log(0.01) / Math.log(1 - p)) : "∞";
+      document.getElementById("runs-text").innerHTML =
+        `${hit} of ${total} runs (${(100 * p).toFixed(1)}%) found the 3-cable cut. ` +
+        `At that rate, ${runsFor99} runs find it with 99% certainty.`;
+    }
+  }
+  document.getElementById("run-many").addEventListener("click", () => {
+    const counts = {};
+    for (let i = 0; i < 1000; i++) { const s = runOnce(); counts[s] = (counts[s] || 0) + 1; }
+    drawHistogram(counts, 1000);
+  });
+  drawHistogram({}, 0);
+})();
+</script>
+</body>
+</html>

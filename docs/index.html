@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared Algorithms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .picker { max-width: 60rem; margin: 2.5rem auto 0; display: flex; flex-direction: column; gap: 0.75rem; }
+  .picker .field { max-width: 28rem; }
+  main.wide { margin-top: 1rem; }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="column">
+  <span class="eyebrow reveal">src/main/kotlin/shared</span>
+  <h1 class="reveal">Shared Algorithms</h1>
+  <p class="lede reveal">What each algorithm in the shared library solves, how it works step by step, and how to call it.</p>
+</header>
+
+<div class="picker">
+  <div class="field">
+    <label for="filter">Filter</label>
+    <input id="filter" type="search" placeholder="e.g. shortest path, intervals, recursion" autocomplete="off">
+  </div>
+</div>
+
+<main class="wide" id="groups"></main>
+
+<script>
+(() => {
+  const GROUPS = [
+    {
+      title: "Searching graphs and grids",
+      items: [
+        { slug: "bfs", name: "Breadth-first search", text: "Fewest steps when every step costs the same.", tags: ["shortest path", "unweighted", "queue"] },
+        { slug: "dijkstra", name: "Dijkstra", text: "Cheapest path when steps cost different amounts.", tags: ["shortest path", "weighted", "priority queue"] },
+        { slug: "all-paths", name: "All paths", text: "Every route between two points, with a rule for revisits.", tags: ["DFS", "backtracking"] },
+        { slug: "flood-fill", name: "Flood fill", text: "Grows connected regions and measures area, perimeter and sides.", tags: ["grid", "regions"] },
+      ],
+    },
+    {
+      title: "Graph structure",
+      items: [
+        { slug: "union-find", name: "UnionFind", text: "Tracks which elements belong together while groups merge.", tags: ["connectivity", "groups"] },
+        { slug: "karger", name: "Karger minimum cut", text: "Finds the few edges that split a graph in two.", tags: ["randomized", "cut"] },
+        { slug: "cliques", name: "Interconnected groups", text: "Triangles and fully connected groups in a network.", tags: ["clique", "network"] },
+      ],
+    },
+    {
+      title: "Repetition and recursion",
+      items: [
+        { slug: "cycle-detection", name: "Cycle detection", text: "Finds where a process starts repeating, so step 10⁹ is a lookup.", tags: ["state", "period"] },
+        { slug: "memoization", name: "Memoization", text: "Remembers results of recursive calls.", tags: ["recursion", "cache", "DP"] },
+        { slug: "bitmask", name: "BitMask", text: "Small sets stored as the bits of a Long.", tags: ["sets", "subsets", "DP"] },
+      ],
+    },
+    {
+      title: "Numbers and geometry",
+      items: [
+        { slug: "gcd-lcm", name: "GCD and LCM", text: "Euclid's algorithm, least common multiples and prime factors.", tags: ["Euclid", "periods"] },
+        { slug: "linear-equations", name: "Linear equations", text: "Solves systems of equations and intersects lines.", tags: ["matrix", "Cramer"] },
+        { slug: "segment-intersection", name: "Segment intersection", text: "Where two grid segments meet, including shared integer points.", tags: ["cross product", "lattice"] },
+        { slug: "spiral", name: "Square spiral", text: "Walks the grid outward ring by ring.", tags: ["grid", "coordinates"] },
+      ],
+    },
+    {
+      title: "Collections",
+      items: [
+        { slug: "ranges", name: "Range arithmetic", text: "Merges, subtracts and finds gaps in integer intervals.", tags: ["intervals", "merge"] },
+        { slug: "permutations", name: "Permutations and combinations", text: "Orderings, pairs and counts without overflow.", tags: ["combinatorics", "lazy"] },
+      ],
+    },
+  ];
+
+  const container = document.getElementById("groups");
+  const filter = document.getElementById("filter");
+
+  function render(query) {
+    const q = query.trim().toLowerCase();
+    container.innerHTML = "";
+    let shown = 0;
+    for (const group of GROUPS) {
+      const items = group.items.filter(item =>
+        !q || [item.name, item.text, group.title, ...item.tags].some(s => s.toLowerCase().includes(q)));
+      if (!items.length) continue;
+      shown += items.length;
+      const h = document.createElement("h2");
+      h.className = "group-title";
+      h.textContent = group.title;
+      const cards = document.createElement("div");
+      cards.className = "cards";
+      for (const item of items) {
+        const a = document.createElement("a");
+        a.className = "card reveal";
+        a.href = item.slug + ".html";
+        a.innerHTML = `<h3></h3><p></p><div class="tags"></div>`;
+        a.querySelector("h3").textContent = item.name;
+        a.querySelector("p").textContent = item.text;
+        const tags = a.querySelector(".tags");
+        item.tags.forEach(t => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = t;
+          tags.appendChild(span);
+        });
+        cards.appendChild(a);
+      }
+      container.append(h, cards);
+    }
+    if (!shown) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = `No explainer matches "${query}". Try a word like "path" or "sets".`;
+      container.appendChild(p);
+    }
+  }
+
+  filter.addEventListener("input", () => render(filter.value));
+  render("");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Breadth-First Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .queue { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; padding: 0.6rem 0.75rem; font: 400 0.78rem var(--font-mono); color: var(--muted); }
+  .queue .tag:first-of-type { background: var(--mark); color: var(--surface); }
+  .cell.mouse, .cell.cheese { background: var(--mark); border-color: var(--mark); color: var(--surface); }
+  .cell.dist { background: var(--accent-soft); border-color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cell.dist { animation: rise 0.35s ease both; animation-delay: calc(var(--d) * 45ms); }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/algorithm/bfs/BreadthFirstSearch.kt">BreadthFirstSearch.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.algorithm.bfs</span>
+  <h1 class="reveal">Breadth-First Search</h1>
+  <p class="lede reveal">Finds the fewest steps from a start to everything it can reach, when every step costs the same.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>fewest steps?</span></div>
+    <div class="fact"><b>Cost</b><span>O(V + E)</span></div>
+    <div class="fact"><b>Data structure</b><span>FIFO queue</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A metro map with ten stations. How many stops does it take from Park to Airport? And how far is every other station?</p>
+  <p>Every ride between neighbouring stations counts as one stop, so the answer is the route with the fewest edges.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Put the start in a queue with distance 0.</span></li>
+    <li><span>Take the station at the <strong>front</strong> of the queue.</span></li>
+    <li><span>Every neighbour not seen before gets distance + 1 and joins the <strong>back</strong> of the queue.</span></li>
+    <li><span>Repeat until the queue is empty, or the goal comes out of it.</span></li>
+  </ol>
+  <p>The queue keeps stations in order of distance: all stations 1 stop away come out before any station 2 stops away. So the first time a station is seen, it is seen along a shortest route.</p>
+</section>
+
+<section class="demo wide" aria-labelledby="metro-title">
+  <div class="demo-head">
+    <h2 id="metro-title">Step by step: metro map</h2>
+    <div class="stats"><span>seen <b id="m-seen">1</b></span><span>distance to goal <b id="m-goal">?</b></span></div>
+  </div>
+  <div class="stage">
+    <svg id="metro" viewBox="0 0 620 320" role="img" aria-label="Metro map"></svg>
+    <div class="queue" id="m-queue"></div>
+  </div>
+  <div class="controls" id="m-controls">
+    <div class="field"><label for="m-start">Start</label><select id="m-start"></select></div>
+    <div class="field"><label for="m-end">Goal</label><select id="m-end"></select></div>
+    <p class="hint">Click a track to close or reopen it.</p>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>taken from queue</span>
+      <span><i style="background: var(--surface); border: 2px solid var(--mark)"></i>in queue</span>
+      <span><i style="background: var(--accent-soft)"></i>done</span>
+      <span><i style="background: var(--accent)"></i>route</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide stacked" aria-labelledby="maze-title">
+  <div class="demo-head">
+    <h2 id="maze-title">Playground: mouse in a maze</h2>
+    <div class="stats"><span>reachable <b id="z-reach">0</b></span><span>steps to cheese <b id="z-dist">?</b></span></div>
+  </div>
+  <div class="buttons" role="group" aria-label="Click places">
+    <button type="button" class="chip" data-tool="wall" aria-pressed="true">Wall</button>
+    <button type="button" class="chip" data-tool="mouse" aria-pressed="false">Mouse</button>
+    <button type="button" class="chip" data-tool="cheese" aria-pressed="false">Cheese</button>
+  </div>
+  <div class="stage"><div class="cells" id="maze" style="--cols: 14"></div></div>
+  <p class="hint">Numbers are steps from the mouse. The colour ripples outward in BFS order. Cells without a number can't be reached.</p>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val tracks = mapOf(
+        "Park" to listOf("Museum", "Market"),
+        "Museum" to listOf("Park", "Library", "Center"),
+        // ...
+    )
+    val neighbors = { station: String -> tracks.getValue(station) }
+
+    BreadthFirstSearch.distances("Park", neighbors)                       // {Park=0, Museum=1, Market=1, ...}
+    BreadthFirstSearch.shortestDistance("Park", { it == "Airport" }, neighbors)  // 4, or null
+    BreadthFirstSearch.reachable("Park", neighbors)                       // every station you can get to
+  </code></pre>
+  <h3>Grids</h3>
+  <pre><code class="kotlin">
+    val maze = CharGrid(input)
+    val mouse = maze.findAll('M').first()
+
+    val steps = BreadthFirstSearch.shortestDistance(mouse, { maze.at(it) == 'C' }) { p ->
+        maze.neighbours(p).filter { maze.at(it) != '#' }
+    }
+  </code></pre>
+  <h3>Shrink a graph to the places that matter</h3>
+  <p><code>allPairsDistances</code> runs a BFS from each listed vertex and keeps only distances between them. The rest of the graph becomes corridors.</p>
+  <pre><code class="kotlin">
+    val sights = listOf("Park", "Zoo", "Airport")
+    val between = BreadthFirstSearch.allPairsDistances(sights, neighbors)
+    between.getValue("Park").getValue("Zoo")   // 3
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Function</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>distances(start, neighbors)</code></td><td><code>Map&lt;E, Int&gt;</code></td><td>Steps to every reachable vertex, in visiting order.</td></tr>
+        <tr><td><code>shortestDistance(start, isEnd, neighbors)</code></td><td><code>Int?</code></td><td>Steps to the nearest match; <code>null</code> if none.</td></tr>
+        <tr><td><code>allPairsDistances(vertices, neighbors)</code></td><td><code>Map&lt;E, Map&lt;E, Int&gt;&gt;</code></td><td>Steps between every pair of the given vertices.</td></tr>
+        <tr><td><code>reachable(start, neighbors)</code></td><td><code>Set&lt;E&gt;</code></td><td>Everything reachable (flood fill).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Every step counts as 1. With different step costs, use <a href="dijkstra.html">Dijkstra</a>.</li>
+    <li>Returns distances, not the route itself. Dijkstra's <code>fullPath()</code> gives the route.</li>
+    <li>Vertices are compared with <code>equals</code>/<code>hashCode</code>: use values such as data classes.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2022/Year2022Day16.kt">2022 day 16</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+
+  // ---------- metro map ----------
+  const STATIONS = {
+    Park: [50, 160], Museum: [160, 70], Market: [160, 250], Library: [290, 40], Center: [290, 160],
+    Harbor: [290, 280], Stadium: [420, 90], Zoo: [420, 230], Airport: [565, 110], Beach: [565, 250],
+  };
+  const TRACKS = [
+    ["Park", "Museum"], ["Park", "Market"], ["Museum", "Library"], ["Museum", "Center"], ["Market", "Center"],
+    ["Market", "Harbor"], ["Library", "Stadium"], ["Center", "Stadium"], ["Center", "Zoo"], ["Harbor", "Zoo"],
+    ["Stadium", "Airport"], ["Zoo", "Beach"], ["Beach", "Airport"],
+  ];
+  const closed = new Set();
+  const key = (a, b) => [a, b].sort().join("|");
+  const startSel = document.getElementById("m-start"), endSel = document.getElementById("m-end");
+  Object.keys(STATIONS).forEach(s => { startSel.add(new Option(s, s)); endSel.add(new Option(s, s)); });
+  startSel.value = "Park"; endSel.value = "Airport";
+
+  const neighbors = s => TRACKS.filter(t => !closed.has(key(...t)) && t.includes(s)).map(t => t[0] === s ? t[1] : t[0]);
+  const list = xs => xs.length === 1 ? xs[0] : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+
+  // Mirrors BreadthFirstSearch.shortestDistance; parents are recorded only to draw the route.
+  function metroFrames() {
+    const start = startSel.value, goal = endSel.value;
+    const dist = new Map([[start, 0]]), parent = new Map(), done = new Set();
+    const queue = [start];
+    const snap = (extra) => ({ dist: new Map(dist), done: new Set(done), queue: [...queue], route: [], ...extra });
+    const frames = [snap({ html: `Put <b>${start}</b> in the queue with distance 0.` })];
+    while (queue.length) {
+      const current = queue.shift();
+      const d = dist.get(current);
+      if (current === goal) {
+        const route = [goal];
+        while (parent.has(route[0])) route.unshift(parent.get(route[0]));
+        done.add(current);
+        frames.push(snap({ current, html: `Take <b>${current}</b> from the queue: that's the goal. Shortest distance: <b>${d}</b> stop${d === 1 ? "" : "s"}.` }));
+        frames.push(snap({ route, html: `Following who-discovered-whom back gives ${route.join(" → ")}. (BreadthFirstSearch returns only the distance; the demo keeps parents to draw it.)` }));
+        return frames;
+      }
+      const fresh = [], old = [];
+      for (const n of neighbors(current)) {
+        if (dist.has(n)) old.push(n);
+        else { dist.set(n, d + 1); parent.set(n, current); queue.push(n); fresh.push(n); }
+      }
+      done.add(current);
+      let html = `Take <b>${current}</b> (distance ${d}) from the front. `;
+      html += fresh.length ? `New: ${list(fresh)} → distance ${d + 1}, to the back of the queue.` : "No new neighbours.";
+      if (old.length) html += ` ${list(old)} already seen, skipped.`;
+      frames.push(snap({ current, fresh, html }));
+    }
+    frames.push(snap({ html: `The queue is empty and ${goal} was never seen: it's unreachable, so <code>shortestDistance</code> returns <b>null</b>.` }));
+    return frames;
+  }
+
+  const metro = document.getElementById("metro");
+  function renderMetro(f) {
+    const c = { accent: cssVar("--accent"), soft: cssVar("--accent-soft"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"), muted: cssVar("--muted"), line: cssVar("--line"), mono: cssVar("--font-mono") };
+    metro.innerHTML = "";
+    const onRoute = (a, b) => { const i = f.route.indexOf(a), j = f.route.indexOf(b); return i >= 0 && j >= 0 && Math.abs(i - j) === 1; };
+    for (const [a, b] of TRACKS) {
+      const [x1, y1] = STATIONS[a], [x2, y2] = STATIONS[b];
+      const isClosed = closed.has(key(a, b));
+      const route = onRoute(a, b);
+      const active = f.current && (a === f.current && (f.fresh || []).includes(b) || b === f.current && (f.fresh || []).includes(a));
+      svg("line", {
+        x1, y1, x2, y2, stroke: route ? c.accent : active ? c.mark : isClosed ? c.line : c.muted,
+        "stroke-width": route ? 6 : active ? 4 : 2.5, "stroke-dasharray": isClosed ? "6 6" : "none", "stroke-linecap": "round",
+      }, metro);
+      const hit = svg("line", { x1, y1, x2, y2, stroke: "transparent", "stroke-width": 16, style: "cursor: pointer" }, metro);
+      hit.addEventListener("click", () => { isClosed ? closed.delete(key(a, b)) : closed.add(key(a, b)); player.restart(); });
+      svg("title", {}, hit).textContent = `${a} – ${b}: click to ${isClosed ? "reopen" : "close"}`;
+    }
+    for (const [name, [x, y]] of Object.entries(STATIONS)) {
+      const inQueue = f.queue.includes(name), isCurrent = name === f.current, isDone = f.done.has(name), route = f.route.includes(name);
+      svg("circle", {
+        cx: x, cy: y, r: 15,
+        fill: isCurrent ? c.mark : route ? c.accent : isDone ? c.soft : c.surface,
+        stroke: inQueue || isCurrent ? c.mark : route || isDone ? c.accent : c.muted, "stroke-width": inQueue ? 3 : 1.5,
+        class: isCurrent ? "pulse" : "",
+      }, metro);
+      if (f.dist.has(name)) {
+        svg("text", { x, y: y + 5, "text-anchor": "middle", "font-family": c.mono, "font-size": 13, "font-weight": 600, fill: isCurrent || route ? c.surface : c.fg }, metro)
+          .textContent = f.dist.get(name);
+      }
+      const below = y > 200;
+      svg("text", { x, y: below ? y + 32 : y - 22, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, fill: c.muted }, metro).textContent = name;
+    }
+    document.getElementById("m-seen").textContent = f.dist.size;
+    document.getElementById("m-goal").textContent = f.dist.has(endSel.value) ? f.dist.get(endSel.value) : "?";
+    const q = document.getElementById("m-queue");
+    q.innerHTML = "queue (front →)";
+    if (!f.queue.length) q.append(" empty");
+    f.queue.forEach(s => { const t = document.createElement("span"); t.className = "tag"; t.textContent = `${s} ${f.dist.get(s)}`; q.appendChild(t); });
+  }
+
+  const player = stepper({ frames: metroFrames, render: renderMetro, controls: document.getElementById("m-controls"), interval: 1500 });
+  startSel.addEventListener("change", () => player.restart());
+  endSel.addEventListener("change", () => player.restart());
+
+  // ---------- maze playground ----------
+  const W = 14, H = 8;
+  const WALLS = ["....#.........", ".##.#.####.##.", ".#..#....#..#.", ".#.###.#.##.#.", ".#.....#....#.", ".####.###.####", "......#.......", ".####...#####."];
+  const walls = new Set();
+  WALLS.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") walls.add(`${x},${y}`); }));
+  let mouse = [0, 0], cheese = [13, 7], tool = "wall";
+  const mazeEl = document.getElementById("maze");
+
+  document.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => {
+    tool = b.dataset.tool;
+    document.querySelectorAll("[data-tool]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  }));
+
+  function renderMaze() {
+    const dist = new Map([[mouse.join(","), 0]]);
+    const queue = [mouse];
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        const nx = x + dx, ny = y + dy, k = `${nx},${ny}`;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || walls.has(k) || dist.has(k)) continue;
+        dist.set(k, dist.get(`${x},${y}`) + 1);
+        queue.push([nx, ny]);
+      }
+    }
+    mazeEl.innerHTML = "";
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = `${x},${y}`;
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell";
+      cell.setAttribute("aria-label", `cell ${x}, ${y}`);
+      if (walls.has(k)) cell.classList.add("wall");
+      else if (k === mouse.join(",")) { cell.classList.add("mouse"); cell.textContent = "M"; }
+      else if (k === cheese.join(",")) { cell.classList.add("cheese"); cell.textContent = dist.has(k) ? dist.get(k) : "C"; }
+      else if (dist.has(k)) { cell.classList.add("dist"); cell.style.setProperty("--d", dist.get(k)); cell.textContent = dist.get(k); }
+      cell.addEventListener("click", () => {
+        if (tool === "wall") { if (k !== mouse.join(",") && k !== cheese.join(",")) walls.has(k) ? walls.delete(k) : walls.add(k); }
+        else { walls.delete(k); if (tool === "mouse") mouse = [x, y]; else cheese = [x, y]; }
+        renderMaze();
+      });
+      mazeEl.appendChild(cell);
+    }
+    document.getElementById("z-reach").textContent = dist.size;
+    const d = dist.get(cheese.join(","));
+    document.getElementById("z-dist").textContent = d === undefined ? "null" : d;
+  }
+  renderMaze();
+})();
+</script>
+</body>
+</html>

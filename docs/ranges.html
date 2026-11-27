@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Range Arithmetic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/range/LongRanges.kt">LongRanges.kt</a>
+    <a href="../src/main/kotlin/shared/range/IntRanges.kt">IntRanges.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.range</span>
+  <h1 class="reveal">Range Arithmetic</h1>
+  <p class="lede reveal">Merges, subtracts and finds gaps in integer intervals using only their endpoints, never their values.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Works on</b><span>LongRange</span></div>
+    <div class="fact"><b>merge()</b><span>O(n log n)</span></div>
+    <div class="fact"><b>Range size</b><span>irrelevant</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A meeting room has five bookings, in whole hours: <code>13..15</code>, <code>9..10</code>, <code>11..11</code>, <code>14..16</code> and <code>20..21</code>. Some overlap, some touch. How many hours is the room busy, and when is it free between opening at 8 and closing after 18?</p>
+  <p>Counting hour by hour works for a day. With ranges of billions of values it doesn't. Working with endpoints only costs the same whatever the ranges' size.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span><code>merge()</code> sorts by start and sweeps once. A range that starts at most one past the current block's end extends that block; otherwise it starts a new one.</span></li>
+    <li><span><code>gaps()</code> cuts the number line at every start and every end + 1, keeps the pieces some range covers, and reports the holes between them.</span></li>
+    <li><span><code>without()</code> keeps the subtrahends that overlap, takes their gaps, and adds what lies before the first and after the last.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step</h2>
+    <div class="stats"><span>result <b id="walk-result">–</b></span></div>
+  </div>
+  <div class="stage"><svg id="line" viewBox="0 0 640 300" role="img" aria-label="Ranges drawn as bars on a number line"></svg></div>
+  <div class="controls" id="walk-controls">
+    <div class="field">
+      <span class="label" id="lbl-mode">Operation</span>
+      <div class="chips" id="mode" role="group" aria-labelledby="lbl-mode"></div>
+    </div>
+    <div class="field">
+      <label for="bookings">Bookings</label>
+      <input id="bookings" value="13..15, 9..10, 11..11, 14..16, 20..21" autocomplete="off">
+    </div>
+    <div class="field" id="opening-field">
+      <label for="opening">Opening hours</label>
+      <input id="opening" value="8..18" autocomplete="off">
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--surface); border-color: var(--muted)"></i>range</span>
+      <span><i style="background: var(--mark)"></i>this step</span>
+      <span><i style="background: var(--accent)"></i>result</span>
+      <span><i style="background: var(--mark-soft); border-color: var(--mark)"></i>gap / cut</span>
+    </div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val bookings = listOf(13L..15L, 9L..10L, 11L..11L, 14L..16L, 20L..21L)
+
+    val busy = bookings.merge()              // [9..11, 13..16, 20..21]
+    busy.sumOf { it.length() }               // 9 hours, overlaps counted once
+
+    (8L..18L).without(bookings)              // [8..8, 12..12, 17..18]: free slots
+    bookings.gaps()                          // [12..12, 17..19]: holes between bookings
+
+    (9L..11L).overlaps(11L..12L)             // true
+    (8L..18L).containsRange(13L..16L)        // true
+    listOf(9L, 10L, 11L, 14L).toRanges()     // [9..11, 14..14]
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Function</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>ranges.merge()</code></td><td><code>List&lt;LongRange&gt;</code></td><td>Overlapping and touching ranges joined, sorted by start.</td></tr>
+        <tr><td><code>range.without(other)</code></td><td><code>List&lt;LongRange&gt;</code></td><td>What remains of <code>range</code> after removing <code>other</code>; 0, 1 or 2 pieces.</td></tr>
+        <tr><td><code>range.without(others)</code></td><td><code>List&lt;LongRange&gt;</code></td><td>Same, for several subtrahends.</td></tr>
+        <tr><td><code>ranges.without(others)</code></td><td><code>List&lt;LongRange&gt;</code></td><td>Merges <code>ranges</code>, then subtracts from each.</td></tr>
+        <tr><td><code>ranges.gaps()</code></td><td><code>List&lt;LongRange&gt;</code></td><td>Uncovered holes between the lowest start and highest end.</td></tr>
+        <tr><td><code>values.toRanges()</code></td><td><code>List&lt;LongRange&gt;</code></td><td>Runs of consecutive numbers.</td></tr>
+        <tr><td><code>a.overlaps(b)</code> / <code>a.containsRange(b)</code></td><td><code>Boolean</code></td><td>Share a value / <code>b</code> lies fully inside <code>a</code>.</td></tr>
+        <tr><td><code>range.length()</code></td><td><code>Long</code></td><td>Number of values; 0 when empty.</td></tr>
+        <tr><td><code>ranges.mergeOne(r)</code></td><td><code>List&lt;LongRange&gt;</code></td><td>Adds one range to merged ranges; <code>mergeOneInPlace</code> mutates.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint"><code>IntRange</code> has <code>length</code>, <code>overlaps</code>, <code>containsRange</code>, <code>innerRange</code> and <code>toLongRange</code>.</p>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Integer, inclusive ranges only. <code>9..10</code> and <code>11..12</code> touch and merge; for real numbers they would not.</li>
+    <li><code>gaps()</code> ignores what lies before the first start and after the last end. Use <code>without</code> against an outer range for that.</li>
+    <li>Step progressions such as <code>1..9 step 2</code> are not ranges here.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2017/Year2017Day03.kt">2017 day 3</a></li>
+    <li><a href="../src/main/kotlin/aock2022/Year2022Day04.kt">2022 day 4</a></li>
+    <li><a href="../src/main/kotlin/aock2022/Year2022Day15.kt">2022 day 15</a></li>
+    <li><a href="../src/main/kotlin/aock2024/Year2024Day09.kt">2024 day 9</a></li>
+    <li><a href="../src/main/kotlin/aock2025/Year2025Day05.kt">2025 day 5</a></li>
+    <li><a href="../src/main/kotlin/ec2025/Year2025Quest13.kt">EC 2025 quest 13</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+
+  // ---------- ports of LongRanges.kt; a range is [first, last], inclusive ----------
+  const fmt = r => `${r[0]}..${r[1]}`;
+  const fmtList = rs => rs.length ? rs.map(fmt).join(", ") : "nothing";
+  const overlaps = (a, b) => a[0] <= b[1] && b[0] <= a[1];
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+  function merge(ranges) {
+    const merged = [];
+    for (const r of ranges.filter(r => r[0] <= r[1]).slice().sort((x, y) => x[0] - y[0])) {
+      const prev = merged[merged.length - 1];
+      if (prev && r[0] - 1 <= prev[1]) merged[merged.length - 1] = [prev[0], Math.max(prev[1], r[1])];
+      else merged.push(r);
+    }
+    return merged;
+  }
+
+  function cutPoints(ranges) {
+    return [...new Set([...ranges.map(r => r[0]), ...ranges.map(r => r[1] + 1)])].sort((a, b) => a - b);
+  }
+  function pieces(ranges) {
+    const keys = cutPoints(ranges);
+    if (keys.length === 1) return [[keys[0], keys[0]]];
+    return keys.slice(1).map((k, i) => [keys[i], k - 1]);
+  }
+  const usedPieces = ranges => pieces(ranges).filter(p => ranges.some(r => r[0] <= p[0] && p[0] <= r[1]));
+  function gaps(ranges) {
+    const used = usedPieces(ranges);
+    const out = [];
+    for (let i = 1; i < used.length; i++) if (used[i - 1][1] + 1 !== used[i][0]) out.push([used[i - 1][1] + 1, used[i][0] - 1]);
+    return out;
+  }
+  function withoutOne(range, sub) {
+    if (eq(range, sub)) return [];
+    if (!overlaps(range, sub)) return [range];
+    const out = [];
+    if (range[0] < sub[0]) out.push([range[0], sub[0] - 1]);
+    if (sub[1] < range[1]) out.push([sub[1] + 1, range[1]]);
+    return out;
+  }
+
+  // ---------- input ----------
+  function parse(text) {
+    const out = [];
+    const re = /(\d+)(?:\s*(?:\.\.|-)\s*(\d+))?/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const a = Number(m[1]), b = m[2] == null ? a : Number(m[2]);
+      if (a > b) return { error: `${a}..${b} is empty: the start must not exceed the end.` };
+      if (b > 200) return { error: "Keep values at or below 200 so the number line stays readable." };
+      out.push([a, b]);
+    }
+    return out.length ? { ranges: out } : { error: "Type ranges like 9..10, 13..15." };
+  }
+
+  const MODES = [
+    { id: "merge", label: "merge()" },
+    { id: "without", label: "without()" },
+    { id: "gaps", label: "gaps()" },
+  ];
+  let mode = "merge";
+
+  // ---------- frames ----------
+  // A frame: rows [{ label, bars: [{ r, kind }] }], cuts: positions to mark, result list, text/html.
+  const bookingRows = (ranges, kindOf) => ranges.map((r, i) => ({ label: `booking ${i + 1}`, bars: [{ r, kind: kindOf(r, i) }] }));
+
+  function mergeFrames(bookings) {
+    const frames = [];
+    const sorted = bookings.map((r, i) => ({ r, i })).sort((x, y) => x.r[0] - y.r[0]);
+    const rowsSorted = (current, done) => sorted.map(({ r, i }, k) => ({
+      label: `booking ${i + 1}`, bars: [{ r, kind: k === current ? "active" : k < done ? "done" : "input" }],
+    }));
+    frames.push({
+      rows: [...bookingRows(bookings, () => "input"), { label: "merge()", bars: [] }],
+      text: `${bookings.length} bookings in the order they were made. Overlapping or touching bookings should become one block.`,
+    });
+    frames.push({
+      rows: [...rowsSorted(-1, 0), { label: "merge()", bars: [] }],
+      text: `Sort by start: ${sorted.map(s => fmt(s.r)).join(", ")}. Now a single sweep is enough.`,
+    });
+    const merged = [];
+    sorted.forEach(({ r }, k) => {
+      const prev = merged[merged.length - 1];
+      let html;
+      if (!prev) {
+        merged.push(r);
+        html = `<code>${fmt(r)}</code> comes first: start a block <code>${fmt(r)}</code>.`;
+      } else if (r[0] - 1 <= prev[1]) {
+        const next = [prev[0], Math.max(prev[1], r[1])];
+        if (r[1] <= prev[1]) html = `<code>${fmt(r)}</code> lies inside <code>${fmt(prev)}</code>: the block stays the same.`;
+        else if (r[0] === prev[1] + 1) html = `<code>${fmt(r)}</code> starts right after <code>${fmt(prev)}</code> ends: extend to <code>${fmt(next)}</code>.`;
+        else html = `<code>${fmt(r)}</code> starts inside <code>${fmt(prev)}</code>: extend to <code>${fmt(next)}</code>.`;
+        merged[merged.length - 1] = next;
+      } else {
+        merged.push(r);
+        html = `<code>${fmt(r)}</code> starts after a gap (${prev[1]} + 1 &lt; ${r[0]}): start a new block.`;
+      }
+      frames.push({
+        rows: [...rowsSorted(k, k), { label: "merge()", bars: merged.map((m, j) => ({ r: m, kind: j === merged.length - 1 ? "active" : "result" })) }],
+        html,
+      });
+    });
+    const total = merged.reduce((s, r) => s + r[1] - r[0] + 1, 0);
+    const naive = bookings.reduce((s, r) => s + r[1] - r[0] + 1, 0);
+    frames.push({
+      rows: [...rowsSorted(-1, sorted.length), { label: "merge()", bars: merged.map(m => ({ r: m, kind: "result" })) }],
+      result: merged,
+      text: `Done: ${merged.length} block${merged.length === 1 ? "" : "s"}, ${total} busy hours.` +
+        (naive !== total ? ` Adding up the bookings would give ${naive}: overlaps counted twice.` : ""),
+    });
+    return frames;
+  }
+
+  function withoutFrames(opening, bookings) {
+    const frames = [];
+    const open = { label: "opening", bars: [{ r: opening, kind: "input" }] };
+    const hitting = bookings.filter(b => overlaps(opening, b));
+    const rows = (kindOf, result = [], resultKind = "result") => [
+      open, ...bookingRows(bookings, kindOf), { label: "without()", bars: result.map(r => ({ r, kind: resultKind })) },
+    ];
+    frames.push({
+      rows: rows(() => "input"),
+      html: `Free slots = opening hours <code>${fmt(opening)}</code> without the bookings.`,
+    });
+    const dropped = bookings.filter(b => !overlaps(opening, b));
+    frames.push({
+      rows: rows(b => overlaps(opening, b) ? "input" : "dim"),
+      html: dropped.length
+        ? `Only bookings that overlap <code>${fmt(opening)}</code> matter. Drop ${fmtList(dropped)}.`
+        : `Every booking overlaps <code>${fmt(opening)}</code>; keep them all.`,
+    });
+    let result;
+    if (hitting.length === 0) {
+      result = [opening];
+      frames.push({ rows: rows(() => "dim", result), result, html: `Nothing to remove: the whole of <code>${fmt(opening)}</code> is free.` });
+      return frames;
+    }
+    if (hitting.length === 1) {
+      result = withoutOne(opening, hitting[0]);
+      frames.push({
+        rows: rows(b => overlaps(opening, b) ? "active" : "dim", result), result,
+        html: `One booking left: cut <code>${fmt(hitting[0])}</code> out of <code>${fmt(opening)}</code>, leaving ${fmtList(result)}.`,
+      });
+      return frames;
+    }
+    const inner = gaps(hitting).filter(g => overlaps(opening, g));
+    frames.push({
+      rows: rows(b => overlaps(opening, b) ? "input" : "dim", inner, "gap"),
+      html: `Free time <em>between</em> bookings = their gaps: ${fmtList(inner)}.`,
+    });
+    const lo = Math.min(...hitting.map(b => b[0])), hi = Math.max(...hitting.map(b => b[1]));
+    const outer = withoutOne(opening, [lo, hi]);
+    frames.push({
+      rows: rows(b => overlaps(opening, b) ? "input" : "dim", [...inner, ...outer], "gap"),
+      html: `Free time before the first and after the last booking: <code>${fmt(opening)}</code> without <code>${lo}..${hi}</code> leaves ${fmtList(outer)}.`,
+    });
+    result = [...inner, ...outer].sort((a, b) => a[0] - b[0]);
+    frames.push({
+      rows: rows(b => overlaps(opening, b) ? "input" : "dim", result), result,
+      html: `Sorted together: the room is free at ${fmtList(result)}.`,
+    });
+    return frames;
+  }
+
+  function gapsFrames(bookings) {
+    const frames = [];
+    const rows = (extra) => [...bookingRows(bookings, () => "input"), ...extra];
+    const keys = cutPoints(bookings);
+    const all = pieces(bookings);
+    const used = usedPieces(bookings);
+    const isUsed = p => used.some(u => eq(u, p));
+    const result = gaps(bookings);
+    frames.push({ rows: rows([{ label: "gaps()", bars: [] }]), text: "Where are the holes between the bookings?" });
+    frames.push({
+      rows: rows([{ label: "pieces", bars: [] }, { label: "gaps()", bars: [] }]), cuts: keys,
+      text: `Cut the line at every start and every end + 1: ${keys.join(", ")}. Each cut is a place where coverage can change.`,
+    });
+    frames.push({
+      rows: rows([{ label: "pieces", bars: all.map(p => ({ r: p, kind: isUsed(p) ? "done" : "gap" })) }, { label: "gaps()", bars: [] }]), cuts: keys,
+      text: `That gives ${all.length} pieces. ${used.length} are covered by some booking; ${all.length - used.length} ${all.length - used.length === 1 ? "is" : "are"} not.`,
+    });
+    frames.push({
+      rows: rows([{ label: "pieces", bars: all.map(p => ({ r: p, kind: isUsed(p) ? "done" : "dim" })) }, { label: "gaps()", bars: result.map(r => ({ r, kind: "result" })) }]),
+      result,
+      html: result.length
+        ? `Where two covered pieces don't touch, the space between is a gap: ${fmtList(result)}.`
+        : "Every covered piece touches the next: no gaps.",
+    });
+    return frames;
+  }
+
+  // ---------- drawing ----------
+  const stage = document.getElementById("line");
+  const resultStat = document.getElementById("walk-result");
+
+  function render(frame) {
+    stage.innerHTML = "";
+    const c = {
+      fg: cssVar("--fg"), muted: cssVar("--muted"), line: cssVar("--line"), surface: cssVar("--surface"),
+      accent: cssVar("--accent"), accentSoft: cssVar("--accent-soft"), mark: cssVar("--mark"), markSoft: cssVar("--mark-soft"),
+      mono: cssVar("--font-mono"),
+    };
+    resultStat.textContent = frame.result ? (frame.result.length ? frame.result.map(fmt).join(", ") : "[]") : "–";
+    if (frame.error) {
+      stage.setAttribute("viewBox", "0 0 640 80");
+      svg("text", { x: 20, y: 45, fill: c.mark, "font-family": c.mono, "font-size": 13 }, stage).textContent = frame.error;
+      return;
+    }
+    const values = frame.rows.flatMap(row => row.bars.flatMap(b => b.r));
+    const lo = Math.min(...values) - 1, hi = Math.max(...values) + 2;
+    const labelW = 96, padR = 16, rowH = 34, top = 14;
+    const width = 640, height = top + frame.rows.length * rowH + 30;
+    stage.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const X = v => labelW + (v - lo) / (hi - lo) * (width - labelW - padR);
+    const axisY = top + frame.rows.length * rowH + 4;
+    const span = hi - lo;
+    const tick = span <= 30 ? 1 : span <= 60 ? 2 : span <= 150 ? 5 : 10;
+
+    for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick) {
+      svg("line", { x1: X(v), x2: X(v), y1: top - 4, y2: axisY, stroke: c.line, "stroke-width": 1 }, stage);
+      svg("text", { x: X(v) + 2, y: axisY + 14, fill: c.muted, "font-family": c.mono, "font-size": 10 }, stage).textContent = v;
+    }
+    (frame.cuts || []).forEach(v => {
+      svg("line", { x1: X(v), x2: X(v), y1: top - 6, y2: axisY, stroke: c.mark, "stroke-width": 1.5, "stroke-dasharray": "4 3" }, stage);
+    });
+
+    const style = {
+      input: { fill: c.surface, stroke: c.muted, text: c.fg },
+      active: { fill: c.mark, stroke: c.mark, text: c.surface },
+      done: { fill: c.accentSoft, stroke: c.accent, text: c.fg },
+      result: { fill: c.accent, stroke: c.accent, text: c.surface },
+      gap: { fill: c.markSoft, stroke: c.mark, text: c.fg },
+      dim: { fill: c.surface, stroke: c.line, text: c.muted, opacity: 0.45 },
+    };
+    frame.rows.forEach((row, i) => {
+      const y = top + i * rowH;
+      svg("text", { x: 4, y: y + 20, fill: c.muted, "font-family": c.mono, "font-size": 11 }, stage).textContent = row.label;
+      row.bars.forEach(({ r, kind }) => {
+        const s = style[kind];
+        const x1 = X(r[0]), x2 = X(r[1] + 1);
+        svg("rect", {
+          x: x1 + 1, y: y + 5, width: Math.max(2, x2 - x1 - 2), height: rowH - 10, rx: 4,
+          fill: s.fill, stroke: s.stroke, "stroke-width": 1.5, opacity: s.opacity || 1, class: kind === "active" ? "pulse" : "",
+        }, stage);
+        const label = fmt(r);
+        const inside = x2 - x1 > label.length * 7 + 8;
+        svg("text", {
+          x: inside ? (x1 + x2) / 2 : x2 + 4, y: y + 21, "text-anchor": inside ? "middle" : "start",
+          fill: inside ? s.text : c.muted, "font-family": c.mono, "font-size": 11, opacity: s.opacity || 1,
+        }, stage).textContent = label;
+      });
+    });
+  }
+
+  // ---------- wiring ----------
+  const bookingsInput = document.getElementById("bookings");
+  const openingInput = document.getElementById("opening");
+  const openingField = document.getElementById("opening-field");
+
+  function frames() {
+    openingField.hidden = mode !== "without";
+    const parsed = parse(bookingsInput.value);
+    if (parsed.error) return [{ rows: [], error: parsed.error, text: parsed.error }];
+    if (mode === "merge") return mergeFrames(parsed.ranges);
+    if (mode === "gaps") return gapsFrames(parsed.ranges);
+    const open = parse(openingInput.value);
+    if (open.error) return [{ rows: [], error: open.error, text: open.error }];
+    return withoutFrames(open.ranges[0], parsed.ranges);
+  }
+
+  const player = stepper({ frames, render, controls: document.getElementById("walk-controls"), interval: 1500 });
+
+  const modeBox = document.getElementById("mode");
+  MODES.forEach(m => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = m.label; b.id = "mode-" + m.id;
+    b.addEventListener("click", () => {
+      mode = m.id;
+      modeBox.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", String(ch === b)));
+      player.restart();
+    });
+    modeBox.appendChild(b);
+  });
+  modeBox.querySelector(".chip").setAttribute("aria-pressed", "true");
+  [bookingsInput, openingInput].forEach(el => el.addEventListener("input", () => player.restart()));
+})();
+</script>
+</body>
+</html>

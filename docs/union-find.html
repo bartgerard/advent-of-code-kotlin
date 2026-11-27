@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UnionFind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/algorithm/unionfind/UnionFind.kt">UnionFind.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.algorithm.unionfind</span>
+  <h1 class="reveal">UnionFind</h1>
+  <p class="lede reveal">Tracks which elements belong together while groups keep merging.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>same group?</span></div>
+    <div class="fact"><b>Cost</b><span>≈ O(1) per call</span></div>
+    <div class="fact"><b>Also called</b><span>disjoint-set union</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>Eight people, A to H. Friendships arrive one at a time. After each one: how many friend groups are there, and are two people in the same group?</p>
+  <p>Re-running a graph search after every friendship costs O(n) each time. UnionFind answers in near-constant time.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Each group is a tree. Every person points to a parent; the top of the tree is the group's <strong>root</strong>.</span></li>
+    <li><span><code>find(x)</code> follows parents up to the root. Same root means same group.</span></li>
+    <li><span><code>union(a, b)</code> finds both roots and hangs the smaller tree under the larger one.</span></li>
+    <li><span>While walking up, <code>find</code> re-points every node it passes straight at the root, so later walks are one step.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: friend groups</h2>
+    <div class="stats"><span>groups <b id="walk-sets">8</b></span></div>
+  </div>
+  <div class="stage">
+    <svg id="walk" viewBox="0 0 640 300" role="img" aria-label="Forest of parent pointers"></svg>
+  </div>
+  <div class="controls" id="walk-controls">
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>root</span>
+      <span><i style="background: var(--surface); border-color: var(--mark); border-width: 2px"></i>visited by this step</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide" aria-labelledby="play-title">
+  <div class="demo-head">
+    <h2 id="play-title">Playground</h2>
+    <div class="stats"><span>groups <b id="play-sets">8</b></span></div>
+  </div>
+  <div class="stage"><svg id="play" viewBox="0 0 640 300" role="img" aria-label="Forest of parent pointers"></svg></div>
+  <div class="controls">
+    <div class="field"><span class="label" id="lbl-a">a</span><div class="chips" id="pick-a" role="group" aria-labelledby="lbl-a"></div></div>
+    <div class="field"><span class="label" id="lbl-b">b</span><div class="chips" id="pick-b" role="group" aria-labelledby="lbl-b"></div></div>
+    <div class="buttons">
+      <button class="btn" id="do-union" type="button">union(a, b)</button>
+      <button class="btn ghost" id="do-find" type="button">find(a)</button>
+      <button class="btn ghost" id="do-chain" type="button">Deep chain</button>
+      <button class="btn ghost" id="do-reset" type="button">Reset</button>
+    </div>
+    <p class="narration" id="play-text">Pick two people and merge their groups.</p>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val friends = UnionFind(listOf("Ana", "Ben", "Cas", "Dio"))
+
+    friends.union("Ana", "Ben")        // true: two groups merged
+    friends.union("Cas", "Dio")        // true
+    friends.union("Ben", "Ana")        // false: already one group
+
+    friends.setCount                   // 2
+    friends.connected("Ana", "Dio")    // false
+    friends.sizeOf("Cas")              // 2
+  </code></pre>
+  <h3>Cheapest network (Kruskal)</h3>
+  <p>Take roads from cheapest to most expensive and keep a road only if it joins two separate groups.</p>
+  <pre><code class="kotlin">
+    val towns = UnionFind(listOf("North", "East", "South", "West"))
+    val network = roads
+        .sortedBy { it.cost }
+        .filter { towns.union(it.from, it.to) }
+  </code></pre>
+  <h3>Spot a loop</h3>
+  <pre><code class="kotlin">
+    val wires = UnionFind&lt;Int&gt;()
+    val closesLoop = cables.first { (a, b) -> !wires.union(a, b) }
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>UnionFind(elements)</code></td><td></td><td>Each element alone. Unknown elements join on first use.</td></tr>
+        <tr><td><code>find(e)</code></td><td><code>E</code></td><td>Root of <code>e</code>'s group.</td></tr>
+        <tr><td><code>union(a, b)</code></td><td><code>Boolean</code></td><td>Merge; <code>false</code> if already together.</td></tr>
+        <tr><td><code>connected(a, b)</code></td><td><code>Boolean</code></td><td>Same group?</td></tr>
+        <tr><td><code>sizeOf(e)</code></td><td><code>Int</code></td><td>Size of <code>e</code>'s group.</td></tr>
+        <tr><td><code>sets()</code></td><td><code>List&lt;Set&lt;E&gt;&gt;</code></td><td>All groups.</td></tr>
+        <tr><td><code>setCount</code> / <code>size</code></td><td><code>Int</code></td><td>Groups / elements.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>Only merges; it can't split a group.</li>
+    <li>Knows <em>that</em> two elements are connected, not the path. Use <a href="bfs.html">BFS</a> or <a href="dijkstra.html">Dijkstra</a> for that.</li>
+    <li>Mutable, even during <code>find</code>. Don't share between threads.</li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper, onThemeChange } = Explainer;
+  const PEOPLE = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+  // ---------- model, a direct port of UnionFind.kt ----------
+  function create() {
+    return {
+      parents: new Map(PEOPLE.map(p => [p, p])),
+      sizes: new Map(PEOPLE.map(p => [p, 1])),
+      setCount: PEOPLE.length,
+    };
+  }
+  const clone = s => ({ parents: new Map(s.parents), sizes: new Map(s.sizes), setCount: s.setCount });
+
+  function find(s, e, path = []) {
+    path.push(e);
+    const parent = s.parents.get(e);
+    if (parent === e) return e;
+    const root = find(s, parent, path);
+    s.parents.set(e, root);
+    return root;
+  }
+
+  function union(s, a, b) {
+    const pathA = [], pathB = [];
+    const rootA = find(s, a, pathA), rootB = find(s, b, pathB);
+    const visited = [...pathA, ...pathB];
+    if (rootA === rootB) return { merged: false, rootA, rootB, visited, compressed: [...pathA.slice(0, -2), ...pathB.slice(0, -2)] };
+    const sizeA = s.sizes.get(rootA), sizeB = s.sizes.get(rootB);
+    const [large, small] = sizeA >= sizeB ? [rootA, rootB] : [rootB, rootA];
+    s.parents.set(small, large);
+    s.sizes.set(large, sizeA + sizeB);
+    s.setCount--;
+    return { merged: true, rootA, rootB, sizeA, sizeB, large, small, visited, compressed: [...pathA.slice(0, -2), ...pathB.slice(0, -2)] };
+  }
+
+  // ---------- drawing ----------
+  function draw(target, s, highlight = new Set()) {
+    const children = new Map(PEOPLE.map(p => [p, []]));
+    const roots = [];
+    PEOPLE.forEach(p => s.parents.get(p) === p ? roots.push(p) : children.get(s.parents.get(p)).push(p));
+    const pos = new Map();
+    let slot = 0, maxDepth = 0;
+    const place = (n, depth) => {
+      maxDepth = Math.max(maxDepth, depth);
+      const kids = children.get(n);
+      if (!kids.length) { pos.set(n, { x: slot++, y: depth }); return; }
+      kids.forEach(k => place(k, depth + 1));
+      const xs = kids.map(k => pos.get(k).x);
+      pos.set(n, { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: depth });
+    };
+    roots.forEach(r => { place(r, 0); slot += 0.5; });
+    const width = 640, padX = 40, padY = 44, rowH = 62;
+    const span = Math.max(slot - 1.5, 1);
+    const height = Math.max(300, padY * 2 + maxDepth * rowH);
+    target.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const X = x => padX + (x / span) * (width - 2 * padX);
+    const Y = y => padY + y * rowH;
+    const c = { accent: cssVar("--accent"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"), muted: cssVar("--muted"), mono: cssVar("--font-mono") };
+    target.innerHTML = "";
+    const markerId = target.id + "-arrow";
+    const marker = svg("marker", { id: markerId, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, svg("defs", {}, target));
+    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: c.muted }, marker);
+    PEOPLE.forEach(n => {
+      const p = s.parents.get(n);
+      if (p === n) return;
+      const a = pos.get(n), b = pos.get(p);
+      const x1 = X(a.x), y1 = Y(a.y), x2 = X(b.x), y2 = Y(b.y);
+      const len = Math.hypot(x2 - x1, y2 - y1), r = 17;
+      svg("line", {
+        x1: x1 + (x2 - x1) * r / len, y1: y1 + (y2 - y1) * r / len,
+        x2: x2 - (x2 - x1) * (r + 2) / len, y2: y2 - (y2 - y1) * (r + 2) / len,
+        stroke: c.muted, "stroke-width": 1.5, "marker-end": `url(#${markerId})`,
+      }, target);
+    });
+    PEOPLE.forEach(n => {
+      const { x, y } = pos.get(n);
+      const isRoot = s.parents.get(n) === n, hot = highlight.has(n);
+      svg("circle", {
+        cx: X(x), cy: Y(y), r: 17, fill: isRoot ? c.accent : c.surface,
+        stroke: hot ? c.mark : c.accent, "stroke-width": hot ? 3 : 1.5, class: hot ? "pulse" : "",
+      }, target);
+      svg("text", {
+        x: X(x), y: Y(y) + 5, "text-anchor": "middle", "font-family": c.mono,
+        "font-size": 14, "font-weight": 600, fill: isRoot ? c.surface : c.fg,
+      }, target).textContent = n;
+      if (isRoot) {
+        svg("text", { x: X(x), y: Y(y) - 25, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, fill: c.muted }, target)
+          .textContent = "size " + s.sizes.get(n);
+      }
+    });
+  }
+
+  // ---------- step by step ----------
+  const OPS = [["union", "A", "B"], ["union", "C", "D"], ["union", "A", "C"], ["union", "E", "F"],
+               ["union", "G", "E"], ["union", "H", "G"], ["union", "B", "D"], ["union", "F", "A"], ["find", "D"]];
+
+  function walkFrames() {
+    const s = create();
+    const frames = [{ s: clone(s), hot: new Set(), text: "Nobody knows each other yet: 8 people, 8 groups. Everyone is their own root." }];
+    for (const [op, a, b] of OPS) {
+      if (op === "find") {
+        const path = [];
+        const root = find(s, a, path);
+        frames.push({
+          s: clone(s), hot: new Set(path),
+          html: `<code>find(${a})</code> walks ${path.join(" → ")} and returns <b>${root}</b>. ` +
+                `Path compression re-points ${path.slice(0, -2).join(" and ") || "nothing"} straight at ${root}.`,
+        });
+        continue;
+      }
+      const r = union(s, a, b);
+      const html = r.merged
+        ? `<code>union(${a}, ${b})</code>: roots ${r.rootA} (size ${r.sizeA}) and ${r.rootB} (size ${r.sizeB}). ` +
+          `${r.small} goes under ${r.large}${r.sizeA === r.sizeB ? " (equal sizes: the first one wins)" : ", the larger one"}. ${s.setCount === 1 ? "1 group" : s.setCount + " groups"} left.` +
+          (r.compressed.length ? ` On the way, ${r.compressed.join(", ")} got re-pointed to the root.` : "")
+        : `<code>union(${a}, ${b})</code>: both lead to root ${r.rootA}, so they are already friends. Returns <b>false</b>.` +
+          (r.compressed.length ? ` The walk still re-pointed ${r.compressed.join(", ")} straight at ${r.rootA}.` : "");
+      frames.push({ s: clone(s), hot: new Set(r.visited), html });
+    }
+    return frames;
+  }
+
+  const walkSvg = document.getElementById("walk");
+  stepper({
+    frames: walkFrames,
+    controls: document.getElementById("walk-controls"),
+    interval: 1600,
+    render(frame) {
+      draw(walkSvg, frame.s, frame.hot);
+      document.getElementById("walk-sets").textContent = frame.s.setCount;
+    },
+  });
+
+  // ---------- playground ----------
+  const playSvg = document.getElementById("play");
+  const playText = document.getElementById("play-text");
+  let state = create(), hot = new Set(), selA = "A", selB = "B";
+  const renderPlay = () => { draw(playSvg, state, hot); document.getElementById("play-sets").textContent = state.setCount; };
+
+  function chips(container, get, set) {
+    const sync = () => container.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", String(ch.textContent === get())));
+    PEOPLE.forEach(p => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = p; b.id = container.id + "-" + p;
+      b.addEventListener("click", () => { set(p); sync(); });
+      container.appendChild(b);
+    });
+    sync();
+    return sync;
+  }
+  const syncA = chips(document.getElementById("pick-a"), () => selA, v => selA = v);
+  chips(document.getElementById("pick-b"), () => selB, v => selB = v);
+
+  document.getElementById("do-union").addEventListener("click", () => {
+    const r = union(state, selA, selB);
+    hot = new Set(r.visited);
+    playText.innerHTML = r.merged
+      ? `<code>union(${selA}, ${selB})</code> → true. ${r.small} now hangs under ${r.large}.`
+      : `<code>union(${selA}, ${selB})</code> → false. Same root ${r.rootA} already.`;
+    renderPlay();
+  });
+  document.getElementById("do-find").addEventListener("click", () => {
+    const path = [];
+    const root = find(state, selA, path);
+    hot = new Set(path);
+    playText.innerHTML = `<code>find(${selA})</code> → ${root}, walking ${path.join(" → ")}.`;
+    renderPlay();
+  });
+  document.getElementById("do-chain").addEventListener("click", () => {
+    state = create();
+    // A chain union by size never builds; set by hand to show path compression.
+    [["H", "G"], ["G", "F"], ["F", "E"], ["E", "D"]].forEach(([child, parent]) => state.parents.set(child, parent));
+    state.sizes.set("D", 5);
+    state.setCount = 4;
+    hot = new Set(); selA = "H"; syncA();
+    playText.innerHTML = `A deep chain H → G → F → E → D. Press <code>find(a)</code> with H selected.`;
+    renderPlay();
+  });
+  document.getElementById("do-reset").addEventListener("click", () => {
+    state = create(); hot = new Set();
+    playText.textContent = "Pick two people and merge their groups.";
+    renderPlay();
+  });
+
+  renderPlay();
+  onThemeChange(renderPlay);
+})();
+</script>
+</body>
+</html>

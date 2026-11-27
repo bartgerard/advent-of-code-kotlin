@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BitMask</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .bag { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+  .bits { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.4rem; }
+  .bit {
+    display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.5rem 0.3rem;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--font-mono); min-width: 0;
+  }
+  .bit b { font-size: 1.4rem; line-height: 1.1; }
+  .bit small { font-size: 0.7rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+  .bit.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .bit.on small { color: var(--surface); }
+  .bit.shared { background: var(--mark); border-color: var(--mark); color: var(--surface); }
+  .bit.shared small { color: var(--surface); }
+  button.bit { cursor: pointer; color: var(--fg); }
+  .summary { font: 400 0.85rem/1.6 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .masks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+  .mask {
+    font: 600 0.62rem var(--font-mono); text-align: center; padding: 0.35rem 0; border-radius: 4px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--surface);
+  }
+  .mask.heavy { text-decoration: line-through; opacity: 0.55; }
+  .mask.fits { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .mask.best { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+  .mask.current { outline: 2px solid var(--mark); outline-offset: 1px; }
+  .rows { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 7rem; gap: 0.6rem; align-items: center; }
+  .row > span { font: 600 0.75rem var(--font-mono); color: var(--muted); }
+  .row > code { justify-self: end; }
+  @media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr); } .row > code { justify-self: start; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/binary/BitMask.kt">BitMask.kt</a>
+    <a href="../src/main/kotlin/shared/binary/BinaryNumber.kt">BinaryNumber.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.binary</span>
+  <h1 class="reveal">BitMask</h1>
+  <p class="lede reveal">A set of up to 64 small indices stored as the bits of one <code>Long</code>.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Size</b><span>8 bytes</span></div>
+    <div class="fact"><b>Union, intersect</b><span>O(1)</span></div>
+    <div class="fact"><b>All subsets</b><span>count 0 … 2ⁿ − 1</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>A hiker can carry 7 kg and chooses from a tent, a stove, a rope and a lamp. Which combination is worth the most? With 4 items there are 2⁴ = 16 combinations to check.</p>
+  <p>Searches like this create and compare millions of small sets. A <code>Set&lt;String&gt;</code> per state is slow and heavy; a single <code>Long</code> is not.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Number the elements 0, 1, 2, …. Element i is bit i of the <code>Long</code>: 1 when it is in the set.</span></li>
+    <li><span>Add is <code>bits or (1 shl i)</code>, remove is <code>bits and (1 shl i).inv()</code>, contains is <code>bits and (1 shl i) != 0</code>.</span></li>
+    <li><span>Union is <code>or</code>, intersection is <code>and</code>, disjoint means <code>and</code> gives 0. Each is a single instruction.</span></li>
+    <li><span>Counting from 0 to 2ⁿ − 1 visits every subset of n elements exactly once.</span></li>
+    <li><span>Equal sets are equal numbers, so a <code>BitMask</code> is a cheap, exact map key.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="bag-title">
+  <div class="demo-head">
+    <h2 id="bag-title">Step by step: the best bag</h2>
+    <div class="stats">
+      <span>mask <b id="bag-mask">0</b></span>
+      <span>best <b id="bag-best">–</b></span>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="bag">
+      <div class="bits" id="bag-bits" style="--n: 4"></div>
+      <p class="summary" id="bag-summary"></p>
+      <div class="masks" id="bag-masks" aria-label="All 16 subsets"></div>
+    </div>
+  </div>
+  <div class="controls" id="bag-controls">
+    <div class="field">
+      <label for="bag-cap">Capacity <output id="bag-cap-out">7</output> kg</label>
+      <input id="bag-cap" type="range" min="0" max="10" value="7">
+    </div>
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>in the bag / best</span>
+      <span><i style="background: var(--accent-soft); border-color: var(--accent)"></i>fits</span>
+      <span><i style="border: 2px solid var(--mark)"></i>current subset</span>
+    </div>
+  </div>
+</section>
+
+<section class="demo wide stacked" aria-labelledby="share-title">
+  <div class="demo-head">
+    <h2 id="share-title">Playground: two backpacks</h2>
+    <div class="stats"><span>isDisjointWith <b id="share-disjoint">true</b></span></div>
+  </div>
+  <div class="stage">
+    <div class="rows" id="share-rows"></div>
+  </div>
+  <div class="controls">
+    <p class="narration" id="share-text" aria-live="polite"></p>
+    <div class="legend">
+      <span><i style="background: var(--accent)"></i>bit set</span>
+      <span><i style="background: var(--mark)"></i>in both backpacks</span>
+    </div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val gear = BitMaskUniverse(listOf("tent", "stove", "rope", "lamp"))
+    val weight = listOf(4, 3, 2, 1)
+    val value = listOf(10, 7, 4, 2)
+
+    val best = gear.allSubsets()
+        .filter { bag -> bag.indices().sumOf { weight[it] } &lt;= 7 }
+        .maxBy { bag -> bag.indices().sumOf { value[it] } }
+
+    gear.elementsOf(best)                  // [tent, stove]
+  </code></pre>
+  <pre><code class="kotlin">
+    val packing = BitMaskUniverse(listOf("tent", "stove", "rope", "lamp", "map", "snacks"))
+    val ana = packing.maskOf(listOf("tent", "rope"))
+    val ben = packing.maskOf(listOf("stove", "lamp", "map"))
+
+    ana isDisjointWith ben                 // true: nothing packed twice
+    packing.elementsOf(ana union ben)      // [tent, stove, rope, lamp, map]
+    packing.contains(ana, "rope")          // true
+    ana.bits                               // 5, binary 101
+
+    val raw = BitMask.of(listOf(0, 2)) + 5 - 0   // indices [2, 5]
+  </code></pre>
+  <p><code>BinaryNumber</code> keeps a fixed-width bit string instead:</p>
+  <pre><code class="kotlin">
+    BinaryNumber.parse("0110").intValue    // 6
+    BinaryNumber.parse("0110").inverse()   // 1001
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>BitMask(bits)</code> / <code>BitMask.of(indices)</code></td><td><code>BitMask</code></td><td>From a raw <code>Long</code> or from indices.</td></tr>
+        <tr><td><code>mask + i</code> / <code>mask - i</code> / <code>i in mask</code></td><td></td><td>Add, remove, test one index (0–63).</td></tr>
+        <tr><td><code>union</code> / <code>intersect</code> / <code>isDisjointWith</code></td><td></td><td>Set operations between masks.</td></tr>
+        <tr><td><code>size</code> / <code>isEmpty()</code> / <code>indices()</code></td><td></td><td>Count, empty check, indices ascending.</td></tr>
+        <tr><td><code>BitMask.allSubsets(n)</code></td><td><code>Sequence&lt;BitMask&gt;</code></td><td>All 2ⁿ subsets of 0 until n.</td></tr>
+        <tr><td><code>BitMaskUniverse(elements)</code></td><td></td><td>Maps up to 64 elements to bit indices.</td></tr>
+        <tr><td><code>maskOf</code> / <code>elementsOf</code> / <code>indexOf</code></td><td></td><td>Elements ↔ mask; unknown elements throw.</td></tr>
+        <tr><td><code>contains(mask, e)</code> / <code>add(mask, e)</code> / <code>all</code></td><td></td><td>Element-level test, add, full set.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>At most 64 elements; larger indices throw.</li>
+    <li>2ⁿ grows fast: 20 elements is a million subsets, 30 is a billion.</li>
+    <li>Elements must be known up front to get their bit index.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2021/Year2021Day03.kt">2021 day 3</a></li>
+    <li><a href="../src/main/kotlin/aock2022/Year2022Day16.kt">2022 day 16</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { stepper } = Explainer;
+
+  // ---------- best bag over all subsets ----------
+  const ITEMS = [
+    { name: "tent", weight: 4, value: 10 },
+    { name: "stove", weight: 3, value: 7 },
+    { name: "rope", weight: 2, value: 4 },
+    { name: "lamp", weight: 1, value: 2 },
+  ];
+  const n = ITEMS.length;
+  const cap = document.getElementById("bag-cap");
+  const bin = (mask, width) => mask.toString(2).padStart(width, "0");
+  const indices = mask => ITEMS.map((_, i) => i).filter(i => mask & (1 << i));
+
+  function bagFrames() {
+    const capacity = Number(cap.value);
+    document.getElementById("bag-cap-out").textContent = capacity;
+    const frames = [{
+      capacity, mask: null, status: {}, best: null,
+      html: `Each item is one bit: ${ITEMS.map((it, i) => `${it.name} = bit ${i}`).join(", ")}. Count from 0 to ${2 ** n - 1} to try every bag that fits ${capacity} kg.`,
+    }];
+    const status = {};
+    let best = null, bestValue = -1;
+    for (let mask = 0; mask < 2 ** n; mask++) {
+      const inBag = indices(mask);
+      const weight = inBag.reduce((s, i) => s + ITEMS[i].weight, 0);
+      const value = inBag.reduce((s, i) => s + ITEMS[i].value, 0);
+      const names = inBag.length ? inBag.map(i => ITEMS[i].name).join(", ") : "nothing";
+      let verdict;
+      if (weight > capacity) {
+        status[mask] = "heavy";
+        verdict = `${weight} kg is too heavy.`;
+      } else if (value > bestValue) {
+        if (best !== null) status[best] = "fits";
+        status[mask] = "best";
+        verdict = `${weight} kg fits, value ${value}: <b>new best</b>.`;
+        best = mask; bestValue = value;
+      } else {
+        status[mask] = "fits";
+        verdict = `${weight} kg fits, value ${value}. Best is still ${bestValue}.`;
+      }
+      frames.push({
+        capacity, mask, status: { ...status }, best, weight, value,
+        html: `Mask ${mask} = <code>${bin(mask, n)}</code>: ${names}. ${verdict}`,
+      });
+    }
+    frames.push({
+      capacity, mask: null, status: { ...status }, best, done: true,
+      html: best === null
+        ? "Nothing fits, not even the empty bag."
+        : `All ${2 ** n} subsets checked. Best: <code>${bin(best, n)}</code> = ${indices(best).map(i => ITEMS[i].name).join(", ") || "nothing"}, value ${bestValue}.`,
+    });
+    return frames;
+  }
+
+  const bitsBox = document.getElementById("bag-bits");
+  const masksBox = document.getElementById("bag-masks");
+  function renderBag(f) {
+    const shown = f.mask ?? (f.done ? f.best : null) ?? 0;
+    // highest bit on the left, like a written binary number
+    bitsBox.innerHTML = "";
+    for (let i = n - 1; i >= 0; i--) {
+      const on = f.mask !== null || f.done ? (shown & (1 << i)) !== 0 : false;
+      const div = document.createElement("div");
+      div.className = "bit" + (on ? " on" : "");
+      div.innerHTML = `<small>bit ${i}</small><b>${on ? 1 : 0}</b><small>${ITEMS[i].name} ${ITEMS[i].weight} kg</small>`;
+      bitsBox.appendChild(div);
+    }
+    const s = document.getElementById("bag-summary");
+    s.textContent = f.mask === null
+      ? (f.done && f.best !== null ? `best = ${bin(f.best, n)} = ${f.best}` : "capacity " + f.capacity + " kg")
+      : `${bin(f.mask, n)} = ${f.mask}   weight ${f.weight} kg   value ${f.value}`;
+    masksBox.innerHTML = "";
+    for (let mask = 0; mask < 2 ** n; mask++) {
+      const div = document.createElement("div");
+      div.className = ["mask", f.status[mask] || "", mask === f.mask ? "current" : ""].join(" ").trim();
+      div.textContent = bin(mask, n);
+      div.title = `mask ${mask}`;
+      masksBox.appendChild(div);
+    }
+    document.getElementById("bag-mask").textContent = f.mask ?? "–";
+    document.getElementById("bag-best").textContent = f.best === null ? "–" : bin(f.best, n);
+  }
+
+  const bagPlayer = stepper({ frames: bagFrames, render: renderBag, controls: document.getElementById("bag-controls"), interval: 900 });
+  cap.addEventListener("input", () => bagPlayer.restart());
+
+  // ---------- two backpacks ----------
+  const GEAR = ["tent", "stove", "rope", "lamp", "map", "snacks"];
+  const m = GEAR.length;
+  const masks = { ana: 0b000101, ben: 0b011010 };
+  const rowsBox = document.getElementById("share-rows");
+  const names = mask => GEAR.filter((_, i) => mask & (1 << i));
+  const list = mask => "[" + names(mask).join(", ") + "]";
+
+  function renderShare() {
+    const both = masks.ana & masks.ben, union = masks.ana | masks.ben;
+    rowsBox.innerHTML = "";
+    const row = (label, mask, editable) => {
+      const div = document.createElement("div");
+      div.className = "row";
+      const title = document.createElement("span");
+      title.textContent = label;
+      const bits = document.createElement("div");
+      bits.className = "bits";
+      bits.style.setProperty("--n", m);
+      for (let i = m - 1; i >= 0; i--) {
+        const on = (mask & (1 << i)) !== 0;
+        const el = document.createElement(editable ? "button" : "div");
+        el.className = "bit" + (on ? (both & (1 << i) ? " shared" : " on") : "");
+        el.innerHTML = `<b>${on ? 1 : 0}</b><small>${GEAR[i]}</small>`;
+        if (editable) {
+          el.type = "button";
+          el.id = `${editable}-${GEAR[i]}`;
+          el.setAttribute("aria-pressed", String(on));
+          el.setAttribute("aria-label", `${label}: ${GEAR[i]}`);
+          el.addEventListener("click", () => { masks[editable] ^= 1 << i; renderShare(); document.getElementById(el.id).focus(); });
+        }
+        bits.appendChild(el);
+      }
+      const value = document.createElement("code");
+      value.textContent = `bits = ${mask}`;
+      div.append(title, bits, value);
+      rowsBox.appendChild(div);
+    };
+    row("Ana", masks.ana, "ana");
+    row("Ben", masks.ben, "ben");
+    row("union", union);
+    row("intersect", both);
+    const disjoint = both === 0;
+    document.getElementById("share-disjoint").textContent = disjoint;
+    document.getElementById("share-text").innerHTML =
+      `Click bits to pack. <code>ana union ben</code> = ${list(union)} (size ${names(union).length}). ` +
+      (disjoint
+        ? "<code>isDisjointWith</code> is true: <code>ana and ben</code> is 0, nothing is packed twice."
+        : `<code>isDisjointWith</code> is false: both pack ${list(both)}.`);
+  }
+  renderShare();
+})();
+</script>
+</body>
+</html>

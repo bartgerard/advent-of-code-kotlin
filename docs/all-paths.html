@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All Paths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/explainer.css">
+<script src="assets/explainer.js"></script>
+<style>
+  .log { height: 9rem; }
+  .log li.new { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="index.html">← All explainers</a>
+  <span class="sources">
+    <a href="../src/main/kotlin/shared/Graph.kt">Graph.kt</a>
+  </span>
+</nav>
+
+<header class="column">
+  <span class="eyebrow reveal">shared.Graph</span>
+  <h1 class="reveal">All Paths</h1>
+  <p class="lede reveal">Lists every route between two nodes, following a rule you choose.</p>
+  <div class="facts reveal">
+    <div class="fact"><b>Question</b><span>how many routes?</span></div>
+    <div class="fact"><b>Method</b><span>depth-first backtracking</span></div>
+    <div class="fact"><b>Cost</b><span>grows with the number of routes</span></div>
+  </div>
+</header>
+
+<section class="column">
+  <h2>The problem</h2>
+  <p>Hiking trails connect a lodge, a lake, a forest and a few other spots with the summit. How many different hikes go from the Lodge to the Summit without visiting a spot twice?</p>
+  <p>Shortest-path algorithms find one best route. Here you want them all, so every route has to be walked.</p>
+</section>
+
+<section class="column">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><span>Start with the path [Lodge].</span></li>
+    <li><span>At each spot, try every trail the rule <code>canVisit(next, path)</code> allows, going <strong>deep</strong> first.</span></li>
+    <li><span>Reaching the Summit records the path and goes back.</span></li>
+    <li><span>When every trail from a spot is tried, <strong>backtrack</strong> to the previous spot and try its next trail.</span></li>
+  </ol>
+</section>
+
+<section class="demo wide" aria-labelledby="walk-title">
+  <div class="demo-head">
+    <h2 id="walk-title">Step by step: hikes to the summit</h2>
+    <div class="stats"><span>depth <b id="p-depth">1</b></span><span>routes found <b id="p-found">0</b></span></div>
+  </div>
+  <div class="stage"><svg id="trails" viewBox="0 0 620 320" role="img" aria-label="Trail map"></svg></div>
+  <div class="controls">
+    <div class="field">
+      <span class="label" id="rule-label">Rule: canVisit(next, path)</span>
+      <div class="chips" role="group" aria-labelledby="rule-label" id="rules"></div>
+    </div>
+    <p class="hint">Click a trail to close or reopen it.</p>
+    <div class="legend">
+      <span><i style="background: var(--mark)"></i>here</span>
+      <span><i style="background: var(--accent)"></i>current path</span>
+      <span><i style="background: var(--accent-soft)"></i>visited earlier</span>
+    </div>
+    <div id="p-player"></div>
+    <div><span class="label">Routes found</span><ol class="log" id="found"></ol></div>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Using it</h2>
+  <pre><code class="kotlin">
+    val trails = Graph(listOf(
+        "Lodge" to "Lake", "Lodge" to "Forest", "Lake" to "Forest", "Lake" to "Bridge",
+        "Forest" to "Meadow", "Bridge" to "Meadow", "Bridge" to "Ridge", "Meadow" to "Cabin",
+        "Ridge" to "Summit", "Cabin" to "Summit", "Ridge" to "Cabin",
+    ))
+
+    val hikes = trails.findAllPaths("Lodge", "Summit") { next, path -> next !in path }
+
+    hikes.size                    // number of hikes
+    hikes.minBy { it.size }       // the one with fewest stops
+  </code></pre>
+  <p><code>path</code> is the route so far, ending at the current spot. The rule can look at all of it:</p>
+  <pre><code class="kotlin">
+    // avoid the ridge
+    trails.findAllPaths("Lodge", "Summit") { next, path -> next !in path &amp;&amp; next != "Ridge" }
+
+    // at most 4 trails
+    trails.findAllPaths("Lodge", "Summit") { next, path -> next !in path &amp;&amp; path.size &lt;= 4 }
+  </code></pre>
+</section>
+
+<section class="column">
+  <h2>API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Member</th><th>Returns</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>Graph(edges)</code></td><td></td><td>Undirected graph from pairs.</td></tr>
+        <tr><td><code>addEdge(a to b)</code></td><td></td><td>Adds a two-way edge.</td></tr>
+        <tr><td><code>findAllPaths(start, end, canVisit)</code></td><td><code>List&lt;List&lt;T&gt;&gt;</code></td><td>Every path allowed by <code>canVisit(next, pathSoFar)</code>.</td></tr>
+        <tr><td><code>nodes</code></td><td><code>Map&lt;T, Set&lt;T&gt;&gt;</code></td><td>Neighbours per node.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="column">
+  <h2>Limits</h2>
+  <ul>
+    <li>The rule must stop loops. <code>{ _, _ -> true }</code> on a graph with a cycle never ends.</li>
+    <li>The number of routes can explode. If you only need the count, <a href="memoization.html">memoize</a> on (spot, state) instead of listing paths.</li>
+    <li>For the shortest route alone, <a href="bfs.html">BFS</a> or <a href="dijkstra.html">Dijkstra</a> is far faster.</li>
+  </ul>
+</section>
+
+<section class="column">
+  <h2>Used in</h2>
+  <ul class="used-in">
+    <li><a href="../src/main/kotlin/aock2021/Year2021Day12.kt">2021 day 12</a></li>
+  </ul>
+</section>
+
+<script>
+(() => {
+  const { svg, cssVar, stepper } = Explainer;
+  const SPOTS = {
+    Lodge: [50, 160], Lake: [170, 70], Forest: [170, 250], Bridge: [310, 110], Meadow: [310, 230],
+    Ridge: [450, 60], Cabin: [450, 250], Summit: [570, 160],
+  };
+  const EDGES = [
+    ["Lodge", "Lake"], ["Lodge", "Forest"], ["Lake", "Forest"], ["Lake", "Bridge"], ["Forest", "Meadow"],
+    ["Bridge", "Meadow"], ["Bridge", "Ridge"], ["Meadow", "Cabin"], ["Ridge", "Summit"], ["Cabin", "Summit"], ["Ridge", "Cabin"],
+  ];
+  const RULES = {
+    "no spot twice": { test: (next, path) => !path.includes(next), why: "already on the path" },
+    "avoid Ridge": { test: (next, path) => !path.includes(next) && next !== "Ridge", why: "on the path or the Ridge" },
+    "≤ 4 trails": { test: (next, path) => !path.includes(next) && path.length <= 4, why: "on the path or too long" },
+  };
+  const START = "Lodge", END = "Summit";
+  const closed = new Set();
+  const key = (a, b) => [a, b].sort().join("|");
+  let rule = "no spot twice";
+
+  // Neighbour order follows edge insertion, like Graph's LinkedHashSet.
+  function adjacency() {
+    const nodes = new Map(Object.keys(SPOTS).map(s => [s, []]));
+    for (const [a, b] of EDGES) {
+      if (closed.has(key(a, b))) continue;
+      nodes.get(a).push(b); nodes.get(b).push(a);
+    }
+    return nodes;
+  }
+  const list = xs => xs.length === 1 ? xs[0] : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+
+  // Mirrors Graph.findAllPaths.
+  function frames() {
+    const nodes = adjacency(), canVisit = RULES[rule].test, why = RULES[rule].why;
+    const found = [], visited = new Set(), out = [];
+    const snap = (path, extra) => ({ path: [...path], found: found.map(p => [...p]), visited: new Set(visited), ...extra });
+    function visit(current, path) {
+      const nextPath = [...path, current];
+      visited.add(current);
+      if (current === END) {
+        found.push(nextPath);
+        out.push(snap(nextPath, { newest: true, html: `Reached the <b>Summit</b>. Route ${found.length}: ${nextPath.join(" → ")}. Go back.` }));
+        return;
+      }
+      const all = nodes.get(current);
+      const ok = all.filter(n => canVisit(n, nextPath)), no = all.filter(n => !canVisit(n, nextPath));
+      let html = `At <b>${current}</b>. `;
+      html += ok.length ? `Will try ${list(ok)}.` : "Nowhere allowed to go.";
+      if (no.length) html += ` Not ${list(no)}: ${why}.`;
+      out.push(snap(nextPath, { html }));
+      for (const n of ok) visit(n, nextPath);
+      if (path.length) out.push(snap(nextPath, { backing: true, html: `Every trail from ${current} tried. Back to ${path[path.length - 1]}.` }));
+    }
+    visit(START, []);
+    out.push(snap([], { html: `All options tried: <b>${found.length}</b> route${found.length === 1 ? "" : "s"} from Lodge to Summit.` }));
+    return out;
+  }
+
+  const stage = document.getElementById("trails");
+  const foundEl = document.getElementById("found");
+  function render(f) {
+    const c = { accent: cssVar("--accent"), soft: cssVar("--accent-soft"), mark: cssVar("--mark"), fg: cssVar("--fg"), surface: cssVar("--surface"), muted: cssVar("--muted"), line: cssVar("--line"), mono: cssVar("--font-mono") };
+    stage.innerHTML = "";
+    const here = f.path[f.path.length - 1];
+    const onPath = (a, b) => f.path.some((p, i) => i > 0 && key(p, f.path[i - 1]) === key(a, b));
+    for (const [a, b] of EDGES) {
+      const [x1, y1] = SPOTS[a], [x2, y2] = SPOTS[b];
+      const isClosed = closed.has(key(a, b)), lit = onPath(a, b);
+      svg("line", { x1, y1, x2, y2, stroke: lit ? c.accent : isClosed ? c.line : c.muted, "stroke-width": lit ? 6 : 2.5, "stroke-dasharray": isClosed ? "6 6" : "none", "stroke-linecap": "round" }, stage);
+      const hit = svg("line", { x1, y1, x2, y2, stroke: "transparent", "stroke-width": 16, style: "cursor: pointer" }, stage);
+      hit.addEventListener("click", () => { isClosed ? closed.delete(key(a, b)) : closed.add(key(a, b)); player.restart(); });
+      svg("title", {}, hit).textContent = `${a} – ${b}: click to ${isClosed ? "reopen" : "close"}`;
+    }
+    for (const [name, [x, y]] of Object.entries(SPOTS)) {
+      const isHere = name === here, inPath = f.path.includes(name);
+      svg("circle", {
+        cx: x, cy: y, r: 15,
+        fill: isHere ? c.mark : inPath ? c.accent : f.visited.has(name) ? c.soft : c.surface,
+        stroke: isHere ? c.mark : inPath || f.visited.has(name) ? c.accent : c.muted, "stroke-width": 1.5, class: isHere ? "pulse" : "",
+      }, stage);
+      if (inPath) {
+        svg("text", { x, y: y + 5, "text-anchor": "middle", "font-family": c.mono, "font-size": 12, "font-weight": 600, fill: c.surface }, stage)
+          .textContent = f.path.indexOf(name) + 1;
+      }
+      svg("text", { x, y: y > 200 ? y + 32 : y - 22, "text-anchor": "middle", "font-family": c.mono, "font-size": 11, fill: c.muted }, stage).textContent = name;
+    }
+    document.getElementById("p-depth").textContent = f.path.length;
+    document.getElementById("p-found").textContent = f.found.length;
+    foundEl.innerHTML = "";
+    f.found.forEach((p, i) => {
+      const li = document.createElement("li");
+      li.textContent = `${i + 1}. ${p.join(" → ")}`;
+      if (f.newest && i === f.found.length - 1) li.className = "new";
+      foundEl.appendChild(li);
+    });
+    foundEl.scrollTop = foundEl.scrollHeight;
+  }
+
+  const rules = document.getElementById("rules");
+  Object.keys(RULES).forEach(r => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = r;
+    b.setAttribute("aria-pressed", String(r === rule));
+    b.addEventListener("click", () => { rule = r; rules.querySelectorAll(".chip").forEach(o => o.setAttribute("aria-pressed", String(o === b))); player.restart(); });
+    rules.appendChild(b);
+  });
+
+  const player = stepper({ frames, render, controls: document.getElementById("p-player"), interval: 1100 });
+})();
+</script>
+</body>
+</html>
