@@ -136,5 +136,28 @@ class AlgebraSpecification extends Specification {
         0.5 | -1 || 0.5           | -1                | ""
     }
 
+    def "intersect two linear functions"() {
+        given:
+        final f1 = new LinearFunction2d(m1 as double, y01 as double)
+        final f2 = new LinearFunction2d(m2 as double, y02 as double)
+
+        when:
+        final intersections = [f1.intersect(f2), f2.intersect(f1)]
+
+        then:
+        intersections.every { Math.abs(it.first - expectedX as double) < 1e-9 && Math.abs(it.second - expectedY as double) < 1e-9 }
+
+        where:
+        m1  | y01 | m2  | y02 || expectedX | expectedY | comment
+        0.5 | 10  | 0.2 | 25  || 50.0      | 35.0      | ""
+        2   | 3   | -4  | 7   || 2d / 3    | 13d / 3   | "same lines as the general form test"
+        1   | 0   | -1  | 0   || 0.0       | 0.0       | "through the origin"
+    }
+
+    def "intersect parallel linear functions"() {
+        expect:
+        new LinearFunction2d(2.0, 1.0).intersect(new LinearFunction2d(2.0, 5.0)) == null
+    }
+
 
 }

@@ -44,8 +44,9 @@ data class LinearFunction2d(
     companion object {
         fun from(line: LineSegment2dInt): LinearFunction2d = LinearFunction2d(line.slope(), line.yIntercept())
 
+        // m1 x + y01 = m2 x + y02  =>  x = (y02 - y01) / (m1 - m2)
         fun intersect(f1: LinearFunction2d, f2: LinearFunction2d): Pair<Double, Double>? {
-            val d = f2.m - f1.m
+            val d = f1.m - f2.m
 
             if (d == 0.0) {
                 return null
