@@ -67,25 +67,17 @@ fun lcm(values: LongArray): Long = values.fold(1L) { acc, value -> lcm(acc, valu
 
 fun lcm(x: Long, y: Long): Long = if (x == 0L || y == 0L) 0L else Math.multiplyExact(x / gcd(x, y), y).absoluteValue
 
-// greatest common divisor
-tailrec fun gcd(x: Long, y: Long): Long = when {
-    x == 0L -> y
-    y == 0L -> x
-    else -> {
-        val max = maxOf(x, y)
-        val min = minOf(x, y)
-        gcd(min, max % min)
-    }
+// greatest common divisor, always non-negative
+tailrec fun gcd(x: Long, y: Long): Long = if (y == 0L) {
+    x.absoluteValue
+} else {
+    gcd(y, x % y)
 }
 
-tailrec fun gcd(x: Int, y: Int): Int = when {
-    x == 0 -> y
-    y == 0 -> x
-    else -> {
-        val max = maxOf(x, y)
-        val min = minOf(x, y)
-        gcd(min, max % min)
-    }
+tailrec fun gcd(x: Int, y: Int): Int = if (y == 0) {
+    x.absoluteValue
+} else {
+    gcd(y, x % y)
 }
 
 fun Iterable<Long>.gcd(): Long = reduce { acc, value -> gcd(acc, value) }

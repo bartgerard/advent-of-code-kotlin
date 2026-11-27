@@ -181,6 +181,24 @@ class MathSpecification extends Specification {
         1      | 13     || 1              | ""
         1024   | 56     || 8              | ""
         1024   | 64     || 64             | ""
+        0      | 5      || 5              | ""
+        5      | 0      || 5              | ""
+        0      | 0      || 0              | ""
+        -4     | 6      || 2              | "negative first"
+        4      | -6     || 2              | "negative second"
+        -4     | -6     || 2              | "both negative"
+    }
+
+    def "calculate greatest common divider for ints"() {
+        expect:
+        gcd(value1 as int, value2 as int) == expectedResult
+
+        where:
+        value1 | value2 || expectedResult
+        6      | 4      || 2
+        -4     | 6      || 2
+        4      | -6     || 2
+        0      | -7     || 7
     }
 
 }
