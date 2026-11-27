@@ -1,5 +1,7 @@
 package aock2020
 
+import shared.memoization.memoize
+
 data class Year2020Day07(
     private val rules: Map<String, List<Pair<Int, String>>>
 ) {
@@ -45,13 +47,10 @@ data class Year2020Day07(
         .map { (bag, _) -> bag }
         .toSet()
 
-    private fun countContainedBags(
-        bag: String,
-        memory: MutableMap<String, Long> = mutableMapOf()
-    ): Long = memory.getOrPut(bag) {
+    private val countContainedBags = memoize<String, Long> { recurse, bag ->
         1L + (rules[bag]
             ?.sumOf { rule ->
-                rule.first * countContainedBags(rule.second, memory)
+                rule.first * recurse(rule.second)
             }
             ?: 0L)
     }

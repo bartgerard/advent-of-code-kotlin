@@ -1,5 +1,6 @@
 package aock2024
 
+import shared.memoization.memoize
 import shared.toLongs
 import kotlin.math.log10
 import kotlin.math.pow
@@ -8,24 +9,15 @@ data class Year2024Day11(
     private val stones: List<Long>
 ) {
     companion object {
-        val MEMORY = mutableMapOf<Pair<Long, Int>, Long>()
-
-        // memoization
-        fun expand(stone: Long, blinks: Int): Long {
+        private val EXPAND = memoize<Pair<Long, Int>, Long> { recurse, (stone, blinks) ->
             if (blinks == 0) {
-                return 1L
+                1L
+            } else {
+                blink(stone).sumOf { recurse(it to blinks - 1) }
             }
-
-            val key = stone to blinks
-            if (MEMORY.containsKey(key)) {
-                return MEMORY.getValue(key)
-            }
-
-            val count = blink(stone).sumOf { expand(it, blinks - 1) }
-
-            MEMORY[key] = count
-            return count
         }
+
+        fun expand(stone: Long, blinks: Int): Long = EXPAND(stone to blinks)
 
         fun blink(stone: Long): List<Long> {
             val length = log10(stone.toDouble()).toInt() + 1

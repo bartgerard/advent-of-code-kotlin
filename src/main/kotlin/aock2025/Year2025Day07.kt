@@ -3,6 +3,7 @@ package aock2025
 import shared.geometry2d.Point2dInt
 import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
+import shared.memoization.memoize
 
 data class Year2025Day07(
     private val grid: CharGrid,
@@ -39,14 +40,11 @@ data class Year2025Day07(
             }
     }
 
-    private fun countTimelines(
-        beamOrigin: Point2dInt,
-        memory: MutableMap<Point2dInt, Long> = mutableMapOf(),
-    ): Long = memory.getOrPut(beamOrigin) {
+    private val countTimelines = memoize<Point2dInt, Long> { recurse, beamOrigin ->
         findNextSplitter(beamOrigin)
             ?.let { splitter ->
                 splitBeam(splitter)
-                    .sumOf { timeline -> countTimelines(timeline, memory) }
+                    .sumOf { timeline -> recurse(timeline) }
             }
             ?: 1L
     }
@@ -54,8 +52,7 @@ data class Year2025Day07(
     private fun findNextSplitter(beamOrigin: Point2dInt): Point2dInt? = grid.dimension()
         .pointsInDirection(beamOrigin, Vector2dInt.SOUTH)
         .takeWhile { grid.contains(it) }
-        .filter { grid.at(it) == SPLITTER }
-        .firstOrNull()
+        .firstOrNull { grid.at(it) == SPLITTER }
 
     private fun splitBeam(point: Point2dInt): Sequence<Point2dInt> = sequenceOf(
         point + Vector2dInt.EAST,

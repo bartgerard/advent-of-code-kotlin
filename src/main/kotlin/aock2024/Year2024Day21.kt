@@ -5,6 +5,7 @@ import shared.cartesianProduct
 import shared.generate
 import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
+import shared.memoization.memoize
 import shared.toIntegers
 import kotlin.math.absoluteValue
 
@@ -51,7 +52,6 @@ enum class Keypad(
     );
 
     companion object {
-        val CACHE = mutableMapOf<Pair<Pair<Char, Char>, Int>, Long>()
         fun toInstructions(v: Vector2dInt): String = if (v.x != 0) {
             (if (v.x > 0) ">" else "<").repeat(v.x.absoluteValue)
         } else if ((v.y != 0)) {
@@ -67,6 +67,16 @@ enum class Keypad(
 
         val LENGTHS = SEQUENCES.entries
             .associate { it.key to it.value.first().length.toLong() }
+
+        private val LENGTH_OF_SHORTEST_SEQUENCE = memoize<Triple<Char, Char, Int>, Long> { recurse, (key1, key2, depth) ->
+            if (depth == 1) {
+                LENGTHS.getValue(key1 to key2)
+            } else {
+                SEQUENCES.getValue(key1 to key2).minOf { sequence ->
+                    "A${sequence}".zipWithNext { a, b -> recurse(Triple(a, b, depth - 1)) }.sum()
+                }
+            }
+        }
     }
 
     private fun allPossibleInstructionsBetween(from: Char, to: Char): List<String> {
@@ -88,13 +98,6 @@ enum class Keypad(
             .generate()
             .allShortest()
 
-    fun lengthOfShortestSequence(key1: Char, key2: Char, depth: Int): Long = CACHE.getOrPut((key1 to key2) to depth) {
-        if (depth == 1) {
-            LENGTHS.getValue(key1 to key2)
-        } else {
-            SEQUENCES.getValue(key1 to key2).minOf { sequence ->
-                "A${sequence}".zipWithNext { a, b -> lengthOfShortestSequence(a, b, depth - 1) }.sum()
-            }
-        }
-    }
+    fun lengthOfShortestSequence(key1: Char, key2: Char, depth: Int): Long =
+        LENGTH_OF_SHORTEST_SEQUENCE(Triple(key1, key2, depth))
 }

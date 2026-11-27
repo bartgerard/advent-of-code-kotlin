@@ -1,5 +1,6 @@
 package aock2025
 
+import shared.memoization.memoize
 import shared.product
 
 data class Year2025Day11(
@@ -46,62 +47,47 @@ data class Reactor(
 
     constructor(devices: List<Device>) : this(devices.associate { it.id to it.outputs.toSet() })
 
-    fun countAllPossiblePaths(
-        fromId: String,
-        toId: String,
-        memory: MutableMap<String, Long> = mutableMapOf()
-    ): Long = memory.getOrPut(fromId) {
-        if (fromId == toId) {
+    fun countAllPossiblePaths(fromId: String, toId: String): Long = memoize(fromId) { recurse, id ->
+        if (id == toId) {
             1L
         } else {
-            devices[fromId]
-                ?.sumOf { output -> countAllPossiblePaths(output, toId, memory) }
+            devices[id]
+                ?.sumOf { output -> recurse(output) }
                 ?: 0L
         }
     }
 
-    fun findAllPossiblePaths(
-        fromId: String,
-        toId: String,
-        memory: MutableMap<String, Set<List<String>>> = mutableMapOf()
-    ): Set<List<String>> = memory.getOrPut(fromId) {
-        if (fromId == toId) {
-            setOf(listOf(fromId))
-        } else {
-            devices[fromId]
-                ?.flatMap { output ->
-                    findAllPossiblePaths(output, toId, memory)
-                        .filterNot { output.contains(fromId) }
-                        .map {
-                            buildList {
-                                add(fromId)
-                                addAll(it)
+    fun findAllPossiblePaths(fromId: String, toId: String): Set<List<String>> =
+        memoize(fromId) { recurse, id ->
+            if (id == toId) {
+                setOf(listOf(id))
+            } else {
+                devices[id]
+                    ?.flatMap { output ->
+                        recurse(output)
+                            .filterNot { output.contains(id) }
+                            .map {
+                                buildList {
+                                    add(id)
+                                    addAll(it)
+                                }
                             }
-                        }
-                }
-                ?.toSet()
-                ?: emptySet()
+                    }
+                    ?.toSet()
+                    ?: emptySet()
+            }
         }
-    }
 
     fun countAllPossiblePathsV2(
         from: OriginWithState,
         toId: String,
         required: Set<String> = emptySet(),
-        memory: MutableMap<OriginWithState, Long> = mutableMapOf()
-    ): Long = memory.getOrPut(from) {
-        if (from.fromId == toId) {
-            if (from.visited == required) 1L else 0L
+    ): Long = memoize(from) { recurse, origin ->
+        if (origin.fromId == toId) {
+            if (origin.visited == required) 1L else 0L
         } else {
-            devices[from.fromId]
-                ?.sumOf { output ->
-                    countAllPossiblePathsV2(
-                        from.plus(output, required),
-                        toId,
-                        required,
-                        memory
-                    )
-                }
+            devices[origin.fromId]
+                ?.sumOf { output -> recurse(origin.plus(output, required)) }
                 ?: 0L
         }
     }
