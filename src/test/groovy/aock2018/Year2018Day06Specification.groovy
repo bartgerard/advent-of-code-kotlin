@@ -1,40 +1,38 @@
 package aock2018
 
 
-import spock.lang.Ignore
 import spock.lang.Specification
 
 import static shared.InputsKt.readFile
 
-@Ignore("not solved yet")
 class Year2018Day06Specification extends Specification {
 
     def "partOne"() {
         when:
-        final long result = new Year2018Day06(input).partOne()
+        final int result = new Year2018Day06(input).partOne()
 
         then:
         result == expectedResult
 
         where:
         input                          | expectedResult | comment
-        readFile(2018, 6, "example_1") | 0              | ""
+        readFile(2018, 6, "example_1") | 17             | ""
 
-        readFile(2018, 6)              | 0              | ""
+        readFile(2018, 6)              | 3293           | ""
     }
 
     def "partTwo"() {
         when:
-        final long result = new Year2018Day06(input).partTwo()
+        final int result = new Year2018Day06(input).partTwo(maxTotalDistance)
 
         then:
         result == expectedResult
 
         where:
-        input                          | expectedResult | comment
-        readFile(2018, 6, "example_1") | 0              | ""
+        input                          | maxTotalDistance | expectedResult | comment
+        readFile(2018, 6, "example_1") | 32               | 16             | ""
 
-        readFile(2018, 6)              | 0              | ""
+        readFile(2018, 6)              | 10000            | 45176          | ""
     }
 
 }
