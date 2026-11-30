@@ -17,6 +17,14 @@ fun String.frequencies() = this.groupingBy { it }.eachCount()
 
 fun <T> List<T>.withoutIndex(index: Int) = this.filterIndexed { i, _ -> i != index }
 
+/**
+ * Splits the list into chunks that each start with an element matching [predicate].
+ * Elements before the first match are dropped.
+ */
+fun <T> List<T>.splitBefore(predicate: (T) -> Boolean): List<List<T>> =
+    (indices.filter { predicate(this[it]) } + size)
+        .zipWithNext { start, end -> subList(start, end) }
+
 //fun List<Long>.intervals() = (1..<this.size).map { this[it] - this[it - 1] }
 fun List<Long>.intervals() = this.zipWithNext { a, b -> b - a }
 

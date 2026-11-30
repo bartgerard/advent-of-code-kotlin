@@ -87,6 +87,23 @@ class CollectionsSpecification extends Specification {
         5      | [4, 1, 3, 2, 5] || [4, 1, 3, 2, 5] | ""
     }
 
+    def "split before"() {
+        when:
+        final List<List<Integer>> result = CollectionsKt.splitBefore(values) { it == 0 }
+
+        then:
+        result == expectedResult
+
+        where:
+        values          || expectedResult      | comment
+        [0, 1, 2, 0, 3] || [[0, 1, 2], [0, 3]] | "splits before every match"
+        [0, 0, 1]       || [[0], [0, 1]]       | "consecutive matches give a chunk of one"
+        [1, 2, 0, 3]    || [[0, 3]]            | "elements before the first match are dropped"
+        [0, 1, 2]       || [[0, 1, 2]]         | "single match keeps the whole list"
+        [1, 2, 3]       || []                  | "no match gives no chunks"
+        []              || []                  | "empty list gives no chunks"
+    }
+
     def "prefixes"() {
         when:
         final Set<String> result = CollectionsKt.prefixes(input)
