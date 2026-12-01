@@ -1,7 +1,7 @@
 package aock2026
 
 data class Year2026Day10(
-    private val input: List<String>
+    private val input: List<String>,
 ) {
     constructor(input: String) : this(input.lines())
 
