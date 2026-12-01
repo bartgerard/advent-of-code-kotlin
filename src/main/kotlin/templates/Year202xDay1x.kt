@@ -1,7 +1,7 @@
 package templates
 
 data class Year202xDay1x(
-    private val input: List<String>
+    private val input: List<String>,
 ) {
     constructor(input: String) : this(input.lines())
 
