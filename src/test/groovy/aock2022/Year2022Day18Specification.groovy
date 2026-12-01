@@ -31,9 +31,10 @@ class Year2022Day18Specification extends Specification {
 
         where:
         input                           | expectedResult | comment
-        readFile(2022, 18, "example_1") | 0              | ""
+        readFile(2022, 18, "example_1") | 10             | ""
+        readFile(2022, 18, "example_2") | 58             | ""
 
-        readFile(2022, 18)              | 0              | ""
+        readFile(2022, 18)              | 2060           | ""
     }
 
 }
