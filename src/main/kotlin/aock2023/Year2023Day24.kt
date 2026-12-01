@@ -4,9 +4,9 @@ import com.microsoft.z3.Context
 import com.microsoft.z3.IntNum
 import com.microsoft.z3.Status
 import shared.geometry3d.Box3d
-import shared.geometry3d.Point3d
+import shared.geometry3d.Point3dDouble
 import shared.geometry3d.Ray3d
-import shared.geometry3d.Vector3d
+import shared.geometry3d.Vector3dDouble
 import shared.spatial.Axis
 import shared.toDoubles
 import kotlin.math.roundToLong
@@ -23,12 +23,12 @@ data class Year2023Day24(
         input.lines()
             .map {
                 val (point, direction) = it.split("@")
-                Ray3d(Point3d(point.toDoubles()), Vector3d(direction.toDoubles()))
+                Ray3d(Point3dDouble(point.toDoubles()), Vector3dDouble(direction.toDoubles()))
             }
     )
 
     fun to2d(): Year2023Day24 =
-        Year2023Day24(rays.map { Ray3d(Point3d(it.point.x, it.point.y), Vector3d(it.direction.x, it.direction.y)) })
+        Year2023Day24(rays.map { Ray3d(Point3dDouble(it.point.x, it.point.y), Vector3dDouble(it.direction.x, it.direction.y)) })
 
     fun partOne(min: Long, max: Long): Int {
         val testArea = (min.toDouble()..max.toDouble()).let { Box3d(it, it) }
@@ -77,7 +77,7 @@ data class Year2023Day24(
     fun partTwo(): Long =
         findInitialPosition(rays.subList(0, 3)).let { it.x.roundToLong() + it.y.roundToLong() + it.z.roundToLong() }
 
-    private fun findInitialPosition(rays: List<Ray3d>): Point3d {
+    private fun findInitialPosition(rays: List<Ray3d>): Point3dDouble {
         val (ray0, ray1, ray2) = rays.subList(0, 3)
 
         val p1 = ray1.point - ray0.point
@@ -92,7 +92,7 @@ data class Year2023Day24(
         val collision1 = ray1.at(t1)
         val collision2 = ray2.at(t2)
 
-        val vector: Vector3d = (collision2 - collision1) / (t2 - t1)
+        val vector: Vector3dDouble = (collision2 - collision1) / (t2 - t1)
         val initialPosition = collision1 - vector * t1
 
         return initialPosition

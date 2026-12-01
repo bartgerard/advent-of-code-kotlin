@@ -1,18 +1,18 @@
 package aock2025
 
 import shared.distinctPairs
-import shared.geometry3d.Point3d
+import shared.geometry3d.Point3dDouble
 import shared.product
 import shared.toDoubles
 
-private typealias Connection = Pair<Point3d, Point3d>
+private typealias Connection = Pair<Point3dDouble, Point3dDouble>
 
 data class Year2025Day08(
-    private val points: Set<Point3d>
+    private val points: Set<Point3dDouble>
 ) {
     constructor(input: String) : this(
         input.lines()
-            .map { it.toDoubles().let { (x, y, z) -> Point3d(x, y, z) } }
+            .map { it.toDoubles().let { (x, y, z) -> Point3dDouble(x, y, z) } }
             .toSet()
     )
 
@@ -45,7 +45,7 @@ data class Year2025Day08(
         error("should not reach here")
     }
 
-    private fun connectionsSortedByDistance(): Sequence<Pair<Point3d, Point3d>> = points.distinctPairs()
+    private fun connectionsSortedByDistance(): Sequence<Pair<Point3dDouble, Point3dDouble>> = points.distinctPairs()
         .sortedBy { it.first.euclideanDistanceTo(it.second) }
 }
 
@@ -65,7 +65,7 @@ private data class Playground(
 }
 
 private data class Circuit(
-    val junctionBoxes: MutableSet<Point3d>,
+    val junctionBoxes: MutableSet<Point3dDouble>,
 ) {
     companion object {
         fun merge(circuits: Collection<Circuit>): Circuit {
@@ -79,7 +79,7 @@ private data class Circuit(
         return this
     }
 
-    fun contains(point: Point3d): Boolean = junctionBoxes.contains(point)
+    fun contains(point: Point3dDouble): Boolean = junctionBoxes.contains(point)
 
     fun size(): Int = junctionBoxes.size
 }

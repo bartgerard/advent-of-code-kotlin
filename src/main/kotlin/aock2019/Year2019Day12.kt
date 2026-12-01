@@ -1,7 +1,7 @@
 package aock2019
 
-import shared.geometry3d.Point3d
-import shared.geometry3d.Vector3d
+import shared.geometry3d.Point3dDouble
+import shared.geometry3d.Vector3dDouble
 import shared.lcm
 import shared.spatial.Axis
 import shared.toDoubles
@@ -12,7 +12,7 @@ data class Year2019Day12(
 ) {
     constructor(input: String) : this(
         input.lines()
-            .map { Moon(Point3d(it.toDoubles())) }
+            .map { Moon(Point3dDouble(it.toDoubles())) }
     )
 
     fun partOne(steps: Int): Long {
@@ -72,8 +72,8 @@ data class Pattern(
 }
 
 data class Moon(
-    var position: Point3d,
-    var velocity: Vector3d = Vector3d.ZERO
+    var position: Point3dDouble,
+    var velocity: Vector3dDouble = Vector3dDouble.ZERO
 ) {
     fun applyGravity(moons: List<Moon>) {
         this.velocity += gravitationalPullFrom(moons)
@@ -81,7 +81,7 @@ data class Moon(
 
     fun gravitationalPullFrom(moons: List<Moon>) = Axis.THREE_DIMENSIONAL
         .associateWith { axis -> gravitationalPullFrom(moons, axis) }
-        .let { Vector3d(it) }
+        .let { Vector3dDouble(it) }
 
     // can be all moons as no impact on self
     fun gravitationalPullFrom(moons: List<Moon>, axis: Axis) = moons

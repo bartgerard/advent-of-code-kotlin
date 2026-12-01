@@ -9,14 +9,14 @@ class Geometry3dSpecification extends Specification {
 
     def "intersect rays"() {
         given:
-        final Ray3d r1 = new Ray3d(new Point3d(p1), new Vector3d(v1))
-        final Ray3d r2 = new Ray3d(new Point3d(p2), new Vector3d(v2))
+        final Ray3d r1 = new Ray3d(new Point3dDouble(p1), new Vector3dDouble(v1))
+        final Ray3d r2 = new Ray3d(new Point3dDouble(p2), new Vector3dDouble(v2))
 
         when:
-        final Point3d result = r1.intersect(r2)
+        final Point3dDouble result = r1.intersect(r2)
 
         then:
-        final Point3d expectedPoint = isNull(expectedResult) ? null : new Point3d(expectedResult)
+        final Point3dDouble expectedPoint = isNull(expectedResult) ? null : new Point3dDouble(expectedResult)
         result == expectedPoint
 
         where:
@@ -31,8 +31,8 @@ class Geometry3dSpecification extends Specification {
 
     def "box contains point"() {
         given:
-        final Box3d box = new Point3d(b1).to(new Point3d(b2))
-        final Point3d point = new Point3d(p1)
+        final Box3d box = new Point3dDouble(b1).to(new Point3dDouble(b2))
+        final Point3dDouble point = new Point3dDouble(p1)
 
         when:
         final boolean result = box.contains(point)

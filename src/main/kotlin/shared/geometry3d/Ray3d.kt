@@ -1,11 +1,11 @@
 package shared.geometry3d
 
 data class Ray3d(
-    val point: Point3d,
-    val direction: Vector3d
+    val point: Point3dDouble,
+    val direction: Vector3dDouble
 ) {
     companion object {
-        fun intersect(rays: List<Ray3d>): List<Point3d> = rays.flatMapIndexed { index, r1 ->
+        fun intersect(rays: List<Ray3d>): List<Point3dDouble> = rays.flatMapIndexed { index, r1 ->
             rays.subList(index + 1, rays.size).mapNotNull { r2 -> r1 intersect r2 }
         }
 
@@ -17,7 +17,7 @@ data class Ray3d(
     /// p1 + t * v1 = p2 + s * v2
     ///
     /// t = ((p2 - p1) cross v2) dot (v1 cross v2) / ((v1 cross v2) * (v1 cross v2))
-    infix fun intersect(r: Ray3d): Point3d? = intersectionTime(r)?.let { t -> at(t) }
+    infix fun intersect(r: Ray3d): Point3dDouble? = intersectionTime(r)?.let { t -> at(t) }
 
     private fun intersectionTime(r: Ray3d): Double? {
         val p1 = point

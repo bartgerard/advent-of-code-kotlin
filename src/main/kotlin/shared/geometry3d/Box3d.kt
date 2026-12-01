@@ -16,5 +16,5 @@ data class Box3d(
     fun areaOfSmallestSide() = sequenceOf(length() * width(), width() * height(), height() * length()).min()
     fun smallestPerimeter() = 2 * sequenceOf(length() + width(), width() + height(), height() + length()).min()
 
-    fun contains(p: Point3d) = p.x in x && p.y in y && p.z in z
+    fun contains(p: Point3dDouble) = p.x in x && p.y in y && p.z in z
 }

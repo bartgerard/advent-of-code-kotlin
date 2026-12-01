@@ -3,7 +3,7 @@ package shared.geometry3d
 import kotlin.math.PI
 
 data class Sphere(
-    val center: Point3d = Point3d.ZERO,
+    val center: Point3dDouble = Point3dDouble.ZERO,
     val radius: Double
 ) {
     fun diameter() = radius * 2
