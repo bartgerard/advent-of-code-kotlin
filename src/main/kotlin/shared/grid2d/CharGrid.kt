@@ -7,6 +7,26 @@ import shared.geometry2d.Vector2dInt
 data class CharGrid(
     val grid: List<MutableList<Char>>
 ) : MutableGrid<Char> {
+    companion object {
+        // Use for grids with variable row lengths
+        //
+        // ..###
+        // ..###
+        // ###
+        // ###
+        fun padded(
+            input: String,
+            padding: Char = ' ',
+        ): CharGrid {
+            val lines = input.lines()
+            val width = lines.maxOf { it.length }
+            return CharGrid(lines.map {
+                it.padEnd(width, padding)
+                    .toMutableList()
+            })
+        }
+    }
+
     constructor(
         dimension: Dimension2d,
         defaultValue: Char

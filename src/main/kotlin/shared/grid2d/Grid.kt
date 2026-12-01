@@ -57,3 +57,14 @@ fun <T> Grid<T>.valuesInDirection(direction: Direction): List<List<T>> = dimensi
     .pointsInDirection(direction)
     .map { points -> points.map { at(it) } }
 
+
+/**
+ * The first point after [point] in [direction] whose value matches [predicate], wrapping around the grid's edges.
+ */
+fun <T> Grid<T>.findFirstWrappingInDirection(
+    point: Point2dInt,
+    direction: Direction,
+    predicate: Predicate<T>,
+): Point2dInt = generateSequence(point) { (it + direction).mod(dimension()) }
+    .drop(1)
+    .first { predicate(at(it)) }
