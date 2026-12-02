@@ -24,7 +24,7 @@ data class Point2dInt(
                     .toList()
                 val rows = (0..Int.MAX_VALUE).asSequence()
                     .map { i -> columns.map { it + Vector2dInt.SOUTH * i } }
-                    .takeWhile { it.all { remaining.contains(it) } }
+                    .takeWhile { points -> points.all { remaining.contains(it) } }
                     .toList()
 
                 remaining -= rows.flatten().toSet()
@@ -45,10 +45,15 @@ data class Point2dInt(
     operator fun minus(p: Point2dInt) = Vector2dInt(x - p.x, y - p.y)
 
     operator fun plus(v: Vector2dInt) = Point2dInt(x + v.x, y + v.y)
+
+    @JvmName("plusVectors")
+    operator fun plus(directions: Collection<Vector2dInt>) = directions.map { this + it }
+
     operator fun minus(v: Vector2dInt) = Point2dInt(x - v.x, y - v.y)
 
     operator fun plus(direction: Direction) = this + Vector2dInt.forDirection(direction)
 
+    @JvmName("plusDirections")
     operator fun plus(directions: Collection<Direction>) = directions.map { this + it }
 
     operator fun minus(direction: Direction) = this - Vector2dInt.forDirection(direction)

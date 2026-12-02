@@ -2,6 +2,7 @@ package aock2026
 
 import shared.frequencies
 import shared.product
+import shared.productOf
 import shared.toLongs
 
 data class Year2026Day01(
@@ -13,13 +14,11 @@ data class Year2026Day01(
         .entries
         .sortedByDescending { it.value }
         .take(3)
-        .map { it.key }
-        .product()
+        .productOf { it.key }
 
     fun partTwo() = input.frequencies()
         .entries
         .sortedBy { it.value }
         .take(3)
-        .map { it.key }
-        .product()
+        .productOf { it.key }
 }

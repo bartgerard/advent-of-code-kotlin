@@ -1,6 +1,6 @@
 import shared.downloadInputFile
 
-fun main() = loadDay(2026, 2)
+fun main() = loadDay(2026, 3)
 
 private fun loadDay(year: Int, day: Int) = downloadInputFile(year, day)
 

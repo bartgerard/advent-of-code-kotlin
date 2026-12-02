@@ -1,5 +1,7 @@
 package shared
 
+import kotlin.experimental.ExperimentalTypeInference
+
 fun <T> union(sets: Collection<Set<T>>): Set<T> = sets.flatten().toSet()
 
 fun <T> union(lists: List<List<T>>): List<T> = lists.flatten()
@@ -229,7 +231,7 @@ fun <T> List<T>.containsDuplicates(): Boolean {
     return any { !seen.add(it) }
 }
 
-@OptIn(kotlin.experimental.ExperimentalTypeInference::class)
+@OptIn(ExperimentalTypeInference::class)
 @OverloadResolutionByLambdaReturnType
 inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long = this.map(selector).fold(1L, Long::times)
 
