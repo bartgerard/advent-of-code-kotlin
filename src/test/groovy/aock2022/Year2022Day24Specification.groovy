@@ -1,12 +1,10 @@
 package aock2022
 
 
-import spock.lang.Ignore
 import spock.lang.Specification
 
 import static shared.InputsKt.readFile
 
-@Ignore("not solved yet")
 class Year2022Day24Specification extends Specification {
 
     def "partOne"() {
@@ -18,9 +16,10 @@ class Year2022Day24Specification extends Specification {
 
         where:
         input                           | expectedResult | comment
-        readFile(2022, 24, "example_1") | 0              | ""
+        readFile(2022, 24, "example_1") | 10             | "no waiting: 6 down + 4 right"
+        readFile(2022, 24, "example_2") | 18             | ""
 
-        readFile(2022, 24)              | 0              | ""
+        readFile(2022, 24)              | 311            | ""
     }
 
     def "partTwo"() {
@@ -32,9 +31,10 @@ class Year2022Day24Specification extends Specification {
 
         where:
         input                           | expectedResult | comment
-        readFile(2022, 24, "example_1") | 0              | ""
+        readFile(2022, 24, "example_1") | 30             | "10 + 10 + 10"
+        readFile(2022, 24, "example_2") | 54             | "18 + 23 + 13"
 
-        readFile(2022, 24)              | 0              | ""
+        readFile(2022, 24)              | 869            | ""
     }
 
 }
