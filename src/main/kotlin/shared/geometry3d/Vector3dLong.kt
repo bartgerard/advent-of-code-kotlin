@@ -27,6 +27,7 @@ data class Vector3dLong(
 
     operator fun plus(v: Vector3dLong) = Vector3dLong(x + v.x, y + v.y, z + v.z)
     operator fun minus(v: Vector3dLong) = Vector3dLong(x - v.x, y - v.y, z - v.z)
+    operator fun unaryMinus() = Vector3dLong(-x, -y, -z)
 
     operator fun times(scalar: Int) = Vector3dLong(x * scalar, y * scalar, z * scalar)
     operator fun times(scalar: Long) = Vector3dLong(x * scalar, y * scalar, z * scalar)
