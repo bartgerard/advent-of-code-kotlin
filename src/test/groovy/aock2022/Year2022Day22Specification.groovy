@@ -31,7 +31,7 @@ class Year2022Day22Specification extends Specification {
 
         where:
         input                           | expectedResult | comment
-        readFile(2022, 22, "example_1") | 0              | ""
+        readFile(2022, 22, "example_1") | 5031           | "1000 * 5 + 4 * 7 + 3 = 5031"
 
         readFile(2022, 22)              | 0              | ""
     }

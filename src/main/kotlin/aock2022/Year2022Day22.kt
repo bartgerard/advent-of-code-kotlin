@@ -25,7 +25,7 @@ private val FACINGS = listOf(
 
 data class Year2022Day22(
     private val board: CharGrid,
-    private val path: List<String>,
+    private val path: List<Instruction>,
 ) {
     constructor(input: String) : this(input.splitByEmptyLine())
 
@@ -36,52 +36,61 @@ data class Year2022Day22(
         ),
         "\\d+|[LR]".toRegex()
             .findAll(parts[1])
-            .map { it.value }
+            .map { Instruction.parse(it.value) }
             .toList(),
     )
 
-    fun partOne(): Long {
-        // leftmost open tile of the top row of tiles
-        var position = Point2dInt(board.firstRow().indexOf(OPEN), 0)
-        var facing = Direction.EAST
-
-        path.forEach { instruction ->
-            val steps = instruction.toIntOrNull()
-
-            if (steps == null) {
-                facing = facing.rotate(Turn.parse(instruction.single()))
-            } else {
-                position = move(position, facing, steps)
-            }
-        }
-
-        return 1000L * (position.y + 1) + 4L * (position.x + 1) + FACINGS.indexOf(facing)
+    fun partOne() = follow { pose ->
+        pose.copy(position = board.findFirstWrappingInDirection(pose.position, pose.facing) { it != VOID })
     }
 
     fun partTwo() = 0L
 
-    private fun move(
-        start: Point2dInt,
-        facing: Direction,
-        steps: Int,
-    ): Point2dInt {
-        var position = start
+    private fun follow(
+        step: (Pose) -> Pose
+    ): Long {
+        // leftmost open tile of the top row of tiles
+        val start = Pose(
+            Point2dInt(board.firstRow().indexOf(OPEN), 0),
+            Direction.EAST
+        )
 
-        repeat(steps) {
-            val next = wrap(position, facing)
-
-            if (board.at(next) == WALL) {
-                return position
+        return path
+            .fold(start) { pose, instruction ->
+                when (instruction) {
+                    is Instruction.Rotate -> pose.rotate(instruction.turn)
+                    is Instruction.Forward -> forward(pose, instruction.steps, step)
+                }
             }
-
-            position = next
-        }
-
-        return position
+            .password()
     }
 
-    private fun wrap(
-        position: Point2dInt,
-        facing: Direction,
-    ): Point2dInt = board.findFirstWrappingInDirection(position, facing) { it != VOID }
+    private fun forward(
+        start: Pose,
+        steps: Int,
+        step: (Pose) -> Pose,
+    ): Pose = generateSequence(start, step)
+        .take(steps + 1)
+        .takeWhile { board.at(it.position) != WALL }
+        .last()
+
+    sealed interface Instruction {
+        data class Forward(val steps: Int) : Instruction
+        data class Rotate(val turn: Turn) : Instruction
+
+        companion object {
+            fun parse(value: String): Instruction = value.toIntOrNull()
+                ?.let(::Forward)
+                ?: Rotate(Turn.parse(value.single()))
+        }
+    }
+}
+
+private data class Pose(
+    val position: Point2dInt,
+    val facing: Direction,
+) {
+    fun rotate(turn: Turn) = copy(facing = facing.rotate(turn))
+
+    fun password() = 1000L * (position.y + 1) + 4L * (position.x + 1) + FACINGS.indexOf(facing)
 }
