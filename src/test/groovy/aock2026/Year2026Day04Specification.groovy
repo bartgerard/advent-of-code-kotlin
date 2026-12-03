@@ -1,12 +1,10 @@
 package aock2026
 
 
-import spock.lang.Ignore
 import spock.lang.Specification
 
 import static shared.InputsKt.readFile
 
-@Ignore("not solved yet")
 class Year2026Day04Specification extends Specification {
 
     def "partOne"() {
