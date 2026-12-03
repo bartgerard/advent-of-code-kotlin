@@ -16,9 +16,12 @@ class Year2026Day03Specification extends Specification {
 
         where:
         input                          | expectedResult | comment
-        readFile(2026, 3, "example_1") | 0              | ""
+        readFile(2026, 3, "example_1") | 1              | ""
+        readFile(2026, 3, "example_2") | 2              | ""
+        readFile(2026, 3, "example_3") | 5              | ""
+        readFile(2026, 3, "example_4") | 30             | ""
 
-        readFile(2026, 3)              | 0              | ""
+        readFile(2026, 3)              | 275            | ""
     }
 
     def "partTwo"() {
@@ -29,10 +32,18 @@ class Year2026Day03Specification extends Specification {
         result == expectedResult
 
         where:
-        input                          | expectedResult | comment
-        readFile(2026, 3, "example_1") | 0              | ""
+        input                           | expectedResult | comment
+        readFile(2026, 3, "example_1")  | 1              | ""
+        readFile(2026, 3, "example_2")  | 2              | ""
+        readFile(2026, 3, "example_5")  | 1              | ""
+        readFile(2026, 3, "example_6")  | 1              | ""
+        readFile(2026, 3, "example_7")  | 1              | ""
+        readFile(2026, 3, "example_8")  | 6              | ""
+        readFile(2026, 3, "example_9")  | 6              | ""
+        readFile(2026, 3, "example_10") | 5              | ""
+        readFile(2026, 3, "example_11") | 196            | ""
 
-        readFile(2026, 3)              | 0              | ""
+        readFile(2026, 3)               | 906            | ""
     }
 
 }
