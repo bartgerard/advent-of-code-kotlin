@@ -1,14 +1,14 @@
 package aock2026
 
 data class Year2026Day05(
-    private val buttons: List<Button>,
+    private val buttons: Set<Button>,
 ) {
     companion object {
         private val BUTTON = Regex("""\[([^]]+)]""")
 
-        fun parse(input: String): List<Button> = BUTTON.findAll(input)
+        fun parse(input: String) = BUTTON.findAll(input)
             .map { Button.parse(it.groupValues[1]) }
-            .toList()
+            .toSet()
     }
 
     constructor(input: String) : this(parse(input))
@@ -17,7 +17,7 @@ data class Year2026Day05(
 
     // quick and dirty :-)
 
-    //fun partTwo() = (1..100)
+    //fun partTwo() = (1..20)
     //    .fold(setOf(0L)) { reachable, _ ->
     //        reachable + reachable
     //            .flatMap { display -> buttons.map { it.press(display) } }
@@ -29,10 +29,10 @@ data class Year2026Day05(
 
     // nice and exact
 
-    fun partTwo() = reachable(maxDisplayValue = 9999L).sum()
+    fun partTwo() = reachable().sum()
 
     private fun reachable(
-        maxDisplayValue: Long
+        maxDisplayValue: Long = 9999L,
     ): Set<Long> =
         generateSequence(setOf(0L) to setOf(0L)) { (seen, frontier) ->
             val next = frontier
@@ -44,9 +44,11 @@ data class Year2026Day05(
             .first { (_, frontier) -> frontier.isEmpty() }
             .first
 
-    private fun reachableWithin(presses: Int): Set<Long> = (1..presses)
+    private fun reachableWithin(
+        presses: Int
+    ): Set<Long> = (1..presses)
         .fold(setOf(0L)) { reachable, _ ->
-            reachable + reachable
+            reachable
                 .flatMap { display -> buttons.map { it.press(display) } }
                 .toSet()
         }
