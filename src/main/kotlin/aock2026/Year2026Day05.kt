@@ -16,15 +16,33 @@ data class Year2026Day05(
     fun partOne() = reachableWithin(presses = 3).sum()
 
     // quick and dirty :-)
-    fun partTwo() = (1..100)
-        .fold(setOf(0L)) { reachable, _ ->
-            reachable + reachable
+
+    //fun partTwo() = (1..100)
+    //    .fold(setOf(0L)) { reachable, _ ->
+    //        reachable + reachable
+    //            .flatMap { display -> buttons.map { it.press(display) } }
+    //            .toSet()
+    //            .filter { it < 10000L }
+    //            .toSet()
+    //    }
+    //    .sum()
+
+    // nice and exact
+
+    fun partTwo() = reachable(maxDisplayValue = 9999L).sum()
+
+    private fun reachable(
+        maxDisplayValue: Long
+    ): Set<Long> =
+        generateSequence(setOf(0L) to setOf(0L)) { (seen, frontier) ->
+            val next = frontier
                 .flatMap { display -> buttons.map { it.press(display) } }
+                .filter { it <= maxDisplayValue && it !in seen }
                 .toSet()
-                .filter { it < 10000L }
-                .toSet()
+            (seen + next) to next
         }
-        .sum()
+            .first { (_, frontier) -> frontier.isEmpty() }
+            .first
 
     private fun reachableWithin(presses: Int): Set<Long> = (1..presses)
         .fold(setOf(0L)) { reachable, _ ->

@@ -32,7 +32,7 @@ class Year2026Day05Specification extends Specification {
         input                          | expectedResult | comment
         readFile(2026, 5, "example_1") | 35332647       | ""
 
-        readFile(2026, 5)              | 0              | ""
+        readFile(2026, 5)              | 40752998       | ""
     }
 
 }

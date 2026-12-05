@@ -23,5 +23,6 @@ data class Year2026Day04(
         .all { colors -> colors.toSet().size == 1 }
 
     // TODO Trie Experiment?
+    // 1. strip leading and trailing
 
 }
