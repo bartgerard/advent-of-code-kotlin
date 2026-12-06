@@ -55,6 +55,13 @@ data class Connection<T>(
             Connection(first, last),
             Connection(last, first)
         )
+
+        fun <T> fromMap(connections: Map<T, Collection<T>>): Set<Connection<T>> = connections
+            .flatMap { (key, values) ->
+                values.map { value -> key to value }
+            }
+            .map { Connection(it) }
+            .toSet()
     }
 
     constructor(pair: Pair<T, T>) : this(pair.first, pair.second)

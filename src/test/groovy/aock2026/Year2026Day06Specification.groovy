@@ -16,9 +16,9 @@ class Year2026Day06Specification extends Specification {
 
         where:
         input                          | expectedResult | comment
-        readFile(2026, 6, "example_1") | 0              | ""
+        readFile(2026, 6, "example_1") | 6              | ""
 
-        readFile(2026, 6)              | 0              | ""
+        readFile(2026, 6)              | 1024           | ""
     }
 
     def "partTwo"() {
