@@ -17,10 +17,10 @@ class Year202xDay1xSpecification extends Specification {
         result == expectedResult
 
         where:
-        input                          | expectedResult | comment
-        readFile(2026, 0, "example_1") | 0              | ""
+        input                          || expectedResult | comment
+        readFile(2026, 0, "example_1") || 0              | ""
 
-        readFile(2026, 0)              | 0              | ""
+        readFile(2026, 0)              || 0              | ""
     }
 
     def "partTwo"() {
@@ -31,10 +31,10 @@ class Year202xDay1xSpecification extends Specification {
         result == expectedResult
 
         where:
-        input                          | expectedResult | comment
-        readFile(2026, 0, "example_1") | 0              | ""
+        input                          || expectedResult | comment
+        readFile(2026, 0, "example_1") || 0              | ""
 
-        readFile(2026, 0)              | 0              | ""
+        readFile(2026, 0)              || 0              | ""
     }
 
 }
