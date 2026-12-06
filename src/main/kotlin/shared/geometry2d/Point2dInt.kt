@@ -2,6 +2,7 @@ package shared.geometry2d
 
 import shared.spatial.Axis
 import shared.spatial.Direction
+import shared.toIntegers
 import kotlin.math.absoluteValue
 
 data class Point2dInt(
@@ -10,6 +11,8 @@ data class Point2dInt(
 ) {
     companion object {
         val ZERO = Point2dInt(0, 0)
+
+        fun parse(coordinate: String) = Point2dInt(coordinate.toIntegers())
 
         fun regionsFor(points: Collection<Point2dInt>): List<Rectangle2dInt> {
             val remaining = points.sortedWith(compareBy({ it.x }, { it.y })).toMutableSet()
@@ -41,6 +44,24 @@ data class Point2dInt(
     operator fun times(p: Point2dInt) = Point2dInt(x * p.x, y * p.y)
 
     fun manhattan(p: Point2dInt) = (x - p.x).absoluteValue + (y - p.y).absoluteValue
+
+    // . . x . .      . . x . .      . . 2 . .
+    // . x . x .      . x . x .      . 1 . 3 .
+    // x . p . x  ->  s . p . x  ->  0 . p . 4
+    // . x . x .      . x . x .      . 7 . 5 .
+    // . . x . .      . . x . .      . . 6 . .
+    fun pointsAtDistance(
+        distance: Int
+    ): List<Point2dInt> {
+        // start was chosen in function of ORDINAL_DIRECTIONS order (first NE, SE, SW, NW)
+        val start = this + Vector2dInt.WEST * distance
+        val stepsAroundDiamond = Direction.ORDINAL_DIRECTIONS
+            .flatMap { direction -> List(distance) { direction } }
+
+        return stepsAroundDiamond
+            .runningFold(start) { point, step -> point + step }
+            .distinct()
+    }
 
     operator fun minus(p: Point2dInt) = Vector2dInt(x - p.x, y - p.y)
 
