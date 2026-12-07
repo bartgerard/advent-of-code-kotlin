@@ -1,88 +1,54 @@
 package aock2026
 
-import shared.Equation
-import shared.EquationGraph
-import shared.geometry2d.Point2dLong
-import shared.geometry2d.Vector2dLong
+import shared.LinearSystem
 
 data class Year2026Day07(
-    private val equations: List<Equation<String, Point2dLong>>,
+    private val equations: List<Pair<String, String>>,
 ) {
-    constructor(input: String) : this(input.lines().map(::parseEquation))
+    constructor(input: String) : this(
+        input.lines()
+            .map(::toEquations)
+    )
 
-    fun partOne(target: String) = EquationGraph(equations)
-        .solve(emptyMap(), target)
-        ?.let { "${it.x},${it.y}" }
-        ?: error("$target cannot be located")
+    fun partOne(target: String) = locate(target)
 
-    fun partTwo() = partOne("X")
+    fun partTwo() = locate("X")
 
-    data class At(
-        val name: String,
-        val point: Point2dLong,
-    ) : Equation<String, Point2dLong> {
-        override val variables = setOf(name)
+    private fun locate(target: String): String {
+        val (xEquations, yEquations) = equations.unzip()
+        val x = LinearSystem.parse(xEquations).solve(target)
+        val y = LinearSystem.parse(yEquations).solve(target)
 
-        override fun solveFor(
-            unknown: String,
-            values: Map<String, Point2dLong>,
-        ) = point
-    }
-
-    data class From(
-        val name: String,
-        val origin: String,
-        val vector: Vector2dLong,
-    ) : Equation<String, Point2dLong> {
-        override val variables = setOf(name, origin)
-
-        override fun solveFor(
-            unknown: String,
-            values: Map<String, Point2dLong>,
-        ) = if (unknown == name) {
-            values.getValue(origin) + vector
-        } else {
-            values.getValue(name) - vector
-        }
-    }
-
-    data class Between(
-        val name: String,
-        val first: String,
-        val second: String,
-    ) : Equation<String, Point2dLong> {
-        override val variables = setOf(name, first, second)
-
-        override fun solveFor(
-            unknown: String,
-            values: Map<String, Point2dLong>,
-        ) = when (unknown) {
-            name -> values.getValue(first).midpoint(values.getValue(second))
-            first -> mirror(values.getValue(second), values.getValue(name))
-            else -> mirror(values.getValue(first), values.getValue(name))
+        check(x != null && y != null) {
+            "$target cannot be located"
         }
 
-        private fun mirror(
-            point: Point2dLong,
-            center: Point2dLong,
-        ) = center + (center - point)
+        return "$x,$y"
     }
 
     companion object {
-        private fun parseEquation(line: String): Equation<String, Point2dLong> {
+        private fun toEquations(line: String): Pair<String, String> {
             val (name, instruction) = line.split(" is ", limit = 2)
 
             return when {
-                instruction.startsWith("at ") -> At(name, Point2dLong.parse(instruction.removePrefix("at ")))
+                instruction.startsWith("at ") -> instruction
+                    .removePrefix("at ")
+                    .split(",")
+                    .let { (x, y) -> "$name = $x" to "$name = $y" }
 
                 instruction.startsWith("between ") -> instruction
                     .removePrefix("between ")
                     .split(" and ")
-                    .let { (first, second) -> Between(name, first, second) }
+                    .let { (first, second) -> "2$name - $first - $second = 0" }
+                    .let { it to it }
 
                 instruction.contains(" from ") -> instruction
                     .split(" from ")
-                    .let { (vector, origin) -> From(name, origin, Vector2dLong.parse(vector)) }
+                    .let { (vector, origin) ->
+                        val (x, y) = vector.split(",")
+
+                        "$name - $origin = $x" to "$name - $origin = $y"
+                    }
 
                 else -> error("Unknown instruction: $line")
             }

@@ -30,7 +30,7 @@ class Year2026Day07Specification extends Specification {
 
         where:
         input             | expectedResult | comment
-        readFile(2026, 7) | ""             | ""
+        readFile(2026, 7) | "13565,13915"  | ""
     }
 
 }
