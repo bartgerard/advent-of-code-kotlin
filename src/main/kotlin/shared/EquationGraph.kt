@@ -1,22 +1,5 @@
 package shared
 
-/*
-typealias Formula<N, V> = (Map<N, V>) -> V
-
-data class Equation<N, V>(
-    val formulas: Map<N, Formula<N, V>>,
-) {
-    val variables: Set<N> = formulas.keys
-
-    fun unknowns(known: Set<N>): Set<N> = variables - known
-
-    fun solveFor(
-        variable: N,
-        values: Map<N, V>,
-    ): V = formulas.getValue(variable)(values)
-}
- */
-
 class EquationGraph<N, V>(
     val equations: List<Equation<N, V>>,
 ) {

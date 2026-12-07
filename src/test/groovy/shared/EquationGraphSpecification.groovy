@@ -9,7 +9,6 @@ class EquationGraphSpecification extends Specification {
         final result = EquationGraph.parse(equations).calculationOrder(known as Set, target)
 
         then:
-        // *. spread operator
         result*.unknown == expectedOrder
 
         where:
