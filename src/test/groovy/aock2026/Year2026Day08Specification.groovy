@@ -29,10 +29,10 @@ class Year2026Day08Specification extends Specification {
         result == expectedResult
 
         where:
-        input                          | expectedResult | comment
-        readFile(2026, 8, "example_1") | "edebcaac"     | ""
+        input                          | expectedResult     | comment
+        readFile(2026, 8, "example_1") | "edebcaac"         | ""
 
-        readFile(2026, 8)              | ""             | ""
+        readFile(2026, 8)              | "bhffprqvpbhqkfqv" | ""
     }
 
 }
