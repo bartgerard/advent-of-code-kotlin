@@ -45,12 +45,6 @@ data class PasswordParameters(
     // 1 + 2 + 3 + 4 + 5 + ...
     // seed + n * (n + 1) / 2 = seed + triangular(n)
 
-    // 1
-    // 132
-    // 132543
-    // 1325433154
-    // 132543315452315
-
     // 1. calculate step containing position
     // 2. calculate offset within step
     // 3. calculate previous position

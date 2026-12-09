@@ -1,10 +1,96 @@
 package aock2026
 
-data class Year2026Day09(
-    private val input: List<String>,
-) {
-    constructor(input: String) : this(input.lines())
+import shared.geometry2d.Point2dInt
+import shared.grid2d.CharGrid
+import shared.spatial.Direction
+import shared.spatial.Direction.EAST
+import shared.spatial.Direction.NORTH
+import shared.spatial.Direction.SOUTH
+import shared.spatial.Direction.WEST
 
-    fun partOne() = 0L
+const val OBSTRUCTION = '#'
+const val DAMAGED_TRACE = '.'
+
+data class Year2026Day09(
+    private val grid: CharGrid,
+) {
+    constructor(input: String) : this(CharGrid(input))
+
+    fun partOne() = deduceTraces()
+        .entries
+        .filter { (_, candidates) -> candidates.size == 1 }
+        .sumOf { (point, candidates) -> candidates.single().printTime * positionFactor(point) }
+
     fun partTwo() = 0L
+
+    private fun positionFactor(point: Point2dInt) = 1L + point.y + 1000L * point.x
+
+    private fun initialCandidates(): Map<Point2dInt, Set<Trace>> = grid.points()
+        .filter { grid.at(it) != OBSTRUCTION }
+        .associateWith { point ->
+            when (val tile = grid.at(point)) {
+                DAMAGED_TRACE -> Trace.entries.toSet()
+                else -> setOf(Trace.parse(tile))
+            }
+        }
+
+    private fun deduceTraces(): Map<Point2dInt, Set<Trace>> {
+        val candidates = initialCandidates().toMutableMap()
+
+        val queue = ArrayDeque(candidates.keys)
+        val queued = candidates.keys.toMutableSet()
+
+        while (queue.isNotEmpty()) {
+            val point = queue.removeFirst()
+            queued -= point
+
+            val current = candidates.getValue(point)
+            val consistent = current
+                .filter { trace -> isConsistent(point, trace, candidates) }
+                .toSet()
+
+            if (consistent.size < current.size) {
+                candidates[point] = consistent
+                for (neighbour in point + Direction.CARDINAL_DIRECTIONS) {
+                    if (neighbour in candidates && queued.add(neighbour)) {
+                        queue.addLast(neighbour)
+                    }
+                }
+            }
+        }
+
+        return candidates
+    }
+
+    private fun isConsistent(
+        point: Point2dInt,
+        trace: Trace,
+        candidates: Map<Point2dInt, Set<Trace>>,
+    ) = Direction.CARDINAL_DIRECTIONS
+        .all { direction ->
+            val required = trace.connects(direction)
+
+            candidates[point + direction]
+                ?.any { it.connects(direction.inverse()) == required }
+                ?: !required // edge of the board or an obstruction
+        }
+}
+
+private enum class Trace(
+    val symbol: Char,
+    val printTime: Long,
+    val connections: Set<Direction>,
+) {
+    VERTICAL('|', 2, setOf(NORTH, SOUTH)),
+    HORIZONTAL('-', 3, setOf(WEST, EAST)),
+    SOUTH_EAST('F', 5, setOf(SOUTH, EAST)),
+    SOUTH_WEST('7', 7, setOf(SOUTH, WEST)),
+    NORTH_EAST('L', 11, setOf(NORTH, EAST)),
+    NORTH_WEST('J', 13, setOf(NORTH, WEST));
+
+    fun connects(direction: Direction) = direction in connections
+
+    companion object {
+        fun parse(symbol: Char) = entries.first { it.symbol == symbol }
+    }
 }

@@ -24,8 +24,52 @@ fun combinations(k: Long, n: Long): Long {
 
 fun simplex(k: Long, n: Long) = combinations(k, n + k)
 
+//                          0
+//
+//           *              1 (+1)
+//          / \
+//         *   *            3 (+2)
+//        / \ / \
+//       *   *   *          6 (+3)
+//      / \ / \ / \
+//     *   *   *   *       10 (+4)
+//    / \ / \ / \ / \
+//   *   *   *   *   *     15 (+5)
+//  / \ / \ / \ / \ / \
+// *   *   *   *   *   *   21 (+6)
+//
 fun triangular(n: Int) = n * (n + 1) / 2
 fun triangular(n: Long) = n * (n + 1) / 2
+
+fun binomial(n: Int, k: Int): Long {
+    if (k !in 0..n) {
+        return 0L
+    }
+
+    val k = minOf(k, n - k)
+    var result = 1L
+
+    for (i in 0 until k) {
+        result = result * (n - i) / (i + 1)
+    }
+
+    return result
+}
+
+//
+//           1             [1]
+//          / \
+//         1   1           [1, 1]
+//        / \ / \
+//       1   2   1         [1, 2, 1]
+//      / \ / \ / \
+//     1   3   3   1       [1, 3, 3, 1]
+//    / \ / \ / \ / \
+//   1   4   6   4   1     [1, 4, 6, 4, 1]
+//  / \ / \ / \ / \ / \
+// 1   5  10  10   5   1   [1, 5, 10, 10, 5, 1]
+//
+fun binomialRow(n: Int) = (0..n).map { binomial(n, it) }
 
 fun primeFactors(value: Long): Map<Long, Int> {
     val powerByPrimeFactor: MutableMap<Long, Int> = HashMap()
