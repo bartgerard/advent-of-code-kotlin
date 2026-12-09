@@ -17,11 +17,27 @@ data class Year2026Day09(
     constructor(input: String) : this(CharGrid(input))
 
     fun partOne() = deduceTraces()
+        .also { println(print(it)) }
         .entries
         .filter { (_, candidates) -> candidates.size == 1 }
         .sumOf { (point, candidates) -> candidates.single().printTime * positionFactor(point) }
 
+
     fun partTwo() = 0L
+
+    private fun print(
+        candidates: Map<Point2dInt, Set<Trace>>
+    ) = grid.grid().indices.joinToString("\n") { y ->
+        grid.grid()[y].indices.joinToString("") { x ->
+            val traces = candidates[Point2dInt(x, y)]
+            when {
+                traces == null -> OBSTRUCTION
+                traces.isEmpty() -> '?'
+                traces.size == 1 -> traces.single().symbol
+                else -> DAMAGED_TRACE
+            }.toString()
+        }
+    }
 
     private fun positionFactor(point: Point2dInt) = 1L + point.y + 1000L * point.x
 
