@@ -1,5 +1,6 @@
 package aock2026
 
+import shared.algorithm.unionfind.UnionFind
 import shared.geometry2d.Point2dInt
 import shared.grid2d.CharGrid
 import shared.spatial.Direction
@@ -23,7 +24,9 @@ data class Year2026Day09(
         .sumOf { (point, candidates) -> candidates.single().printTime * positionFactor(point) }
 
 
-    fun partTwo() = 0L
+    fun partTwo() = deduceLoop()
+        .entries
+        .sumOf { (point, candidates) -> candidates.single().printTime * positionFactor(point) }
 
     private fun print(
         candidates: Map<Point2dInt, Set<Trace>>
@@ -50,8 +53,10 @@ data class Year2026Day09(
             }
         }
 
-    private fun deduceTraces(): Map<Point2dInt, Set<Trace>> {
-        val candidates = initialCandidates().toMutableMap()
+    private fun deduceTraces(
+        start: Map<Point2dInt, Set<Trace>> = initialCandidates(),
+    ): Map<Point2dInt, Set<Trace>> {
+        val candidates = start.toMutableMap()
 
         val queue = ArrayDeque(candidates.keys)
         val queued = candidates.keys.toMutableSet()
@@ -76,6 +81,57 @@ data class Year2026Day09(
         }
 
         return candidates
+    }
+
+    private fun deduceLoop() = generateSequence(deduceTraces()) { candidates -> deduceTraces(deduceFromLoop(candidates)) }
+        .zipWithNext()
+        .first { (previous, next) -> previous == next }
+        .first
+
+    private fun deduceFromLoop(
+        candidates: Map<Point2dInt, Set<Trace>>
+    ): Map<Point2dInt, Set<Trace>> {
+        val paths = UnionFind(candidates.keys) // I found a case for it! :-)
+        candidates.keys
+            .flatMap { point -> certainConnections(point, candidates).map { point to point + it } }
+            .forEach { (point, neighbour) -> paths.union(point, neighbour) }
+
+        return candidates.mapValues { (point, traces) ->
+            if (traces.size < 2) {
+                traces
+            } else {
+                traces.filterNot { closesLoopTooEarly(point, it, candidates, paths) }
+                    .toSet()
+            }
+        }
+    }
+
+    private fun certainConnections(
+        point: Point2dInt,
+        candidates: Map<Point2dInt, Set<Trace>>
+    ) = Direction.CARDINAL_DIRECTIONS.filter { direction ->
+        candidates.getValue(point)
+            .let { traces -> traces.isNotEmpty() && traces.all { it.connects(direction) } }
+    }
+
+    private fun closesLoopTooEarly(
+        point: Point2dInt,
+        trace: Trace,
+        candidates: Map<Point2dInt, Set<Trace>>,
+        paths: UnionFind<Point2dInt>,
+    ): Boolean {
+        val newNeighbours = (trace.connections - certainConnections(point, candidates)
+            .toSet())
+            .map { point + it }
+
+        val (from, to) = when (newNeighbours.size) {
+            1 -> point to newNeighbours.single()
+            2 -> newNeighbours[0] to newNeighbours[1]
+            else -> return false
+        }
+
+        return paths.connected(from, to)
+                && paths.sizeOf(from) < candidates.size
     }
 
     private fun isConsistent(

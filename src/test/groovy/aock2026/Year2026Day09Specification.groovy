@@ -36,7 +36,7 @@ class Year2026Day09Specification extends Specification {
         readFile(2026, 9, "example_2") | 50104          | ""
         readFile(2026, 9, "example_3") | 2663193        | ""
 
-        readFile(2026, 9)              | 0              | ""
+        readFile(2026, 9)              | 8748173892     | ""
     }
 
 }
