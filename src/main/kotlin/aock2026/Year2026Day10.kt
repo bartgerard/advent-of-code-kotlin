@@ -2,6 +2,7 @@ package aock2026
 
 import shared.algorithm.dijkstra.Dijkstra
 import shared.geometry2d.Point2dInt
+import shared.geometry2d.Vector2dInt
 import shared.grid2d.CharGrid
 import shared.productOf
 import shared.splitByEmptyLine
@@ -10,9 +11,9 @@ data class Year2026Day10(
     private val grids: List<CharGrid>,
 ) {
     companion object {
-        const val CRYSTALS = '#'
-        const val ROBOTS = '@'
-        const val SHELTERS = 'S'
+        const val CRYSTAL = '#'
+        const val ROBOT = '@'
+        const val SHELTER = 'S'
     }
 
     constructor(input: String) : this(
@@ -20,11 +21,13 @@ data class Year2026Day10(
             .map { CharGrid(it) }
     )
 
+    // Attempt 1 while ignoring "Two robots may not simultaneously occupy the same path or shelter." seemed to work.
+    // All robots areas seem to be isolated.
     fun partOne() = grids.productOf { grid -> fewestInstructions(grid) }
 
-    fun partTwo() = 0L
+    fun partTwo() = grids.productOf { grid -> fewestBroadcasts(grid) }
 
-    private fun fewestInstructions(grid: CharGrid) = grid.findAll(ROBOTS)
+    private fun fewestInstructions(grid: CharGrid) = grid.findAll(ROBOT)
         .sumOf { robot -> shortestPathToShelter(grid, robot) }
 
     private fun shortestPathToShelter(
@@ -32,11 +35,31 @@ data class Year2026Day10(
         robot: Point2dInt
     ) = Dijkstra.findShortestPath(
         robot,
-        { grid.at(it) == SHELTERS },
+        { grid.at(it) == SHELTER },
         { _, current ->
             current.neighbours()
                 .filter { grid.contains(it) }
-                .filter { grid.at(it) != CRYSTALS }
+                .filter { grid.at(it) != CRYSTAL }
         }
     ).cost()
+
+    private fun fewestBroadcasts(
+        grid: CharGrid
+    ) = Dijkstra.findShortestPath(
+        grid.findAll(ROBOT),
+        { robots -> robots.all { grid.at(it) == SHELTER } },
+        { _, robots ->
+            Vector2dInt.ORTHOGONAL_ADJACENT.map { direction ->
+                robots.map { robot -> move(grid, robot, direction) }
+            }
+        }
+    ).cost()
+
+    private fun move(
+        grid: CharGrid,
+        robot: Point2dInt,
+        direction: Vector2dInt
+    ) = (robot + direction)
+        .takeIf { grid.contains(it) && grid.at(it) != CRYSTAL }
+        ?: robot
 }

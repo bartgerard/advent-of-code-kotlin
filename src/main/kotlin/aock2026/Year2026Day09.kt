@@ -9,12 +9,15 @@ import shared.spatial.Direction.NORTH
 import shared.spatial.Direction.SOUTH
 import shared.spatial.Direction.WEST
 
-const val OBSTRUCTION = '#'
-const val DAMAGED_TRACE = '.'
 
 data class Year2026Day09(
     private val grid: CharGrid,
 ) {
+    companion object {
+        const val OBSTRUCTION = '#'
+        const val DAMAGED_TRACE = '.'
+    }
+
     constructor(input: String) : this(CharGrid(input))
 
     fun partOne() = deduceTraces()
