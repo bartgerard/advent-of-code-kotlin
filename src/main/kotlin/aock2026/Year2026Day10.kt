@@ -45,15 +45,26 @@ data class Year2026Day10(
 
     private fun fewestBroadcasts(
         grid: CharGrid
-    ) = Dijkstra.findShortestPath(
-        grid.findAll(ROBOT),
-        { robots -> robots.all { grid.at(it) == SHELTER } },
-        { _, robots ->
-            Vector2dInt.ORTHOGONAL_ADJACENT.map { direction ->
-                robots.map { robot -> move(grid, robot, direction) }
-            }
-        }
-    ).cost()
+    ): Long {
+        val distanceToShelter = grid.findAll { it != CRYSTAL }
+            .associateWith { shortestPathToShelter(grid, it) } // this can probably be improved using distances calculated and stored in Path.
+        // estimate == the farthest robot's distance to a shelter
+        val estimate = { robots: List<Point2dInt> -> robots.maxOf { distanceToShelter.getValue(it) } }
+
+        val start = grid.findAll(ROBOT)
+        val end = grid.findAll(SHELTER).toSet()
+
+        return Dijkstra.findShortestPath(
+            start,
+            { robots -> end.containsAll(robots) },
+            { _, robots ->
+                Vector2dInt.ORTHOGONAL_ADJACENT.map { direction ->
+                    robots.map { robot -> move(grid, robot, direction) }
+                }
+            },
+            { current, next -> 1 + estimate(next) - estimate(current) }
+        ).cost() + estimate(start)
+    }
 
     private fun move(
         grid: CharGrid,
