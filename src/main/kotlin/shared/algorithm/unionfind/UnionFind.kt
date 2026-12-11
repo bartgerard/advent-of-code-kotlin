@@ -1,6 +1,7 @@
 package shared.algorithm.unionfind
 
 /**
+ * aka Disjoint-Set Data Structure
  * Disjoint sets with path compression and union by size. Unknown elements are added as singleton sets on first use.
  */
 class UnionFind<E>(
